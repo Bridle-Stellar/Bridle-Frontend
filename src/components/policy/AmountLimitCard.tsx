@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Card } from '../common/Card'
 import { ConfirmDialog } from '../common/ConfirmDialog'
 import { DiffRow } from '../common/DiffRow'
+import { MoneyAmount } from '../common/MoneyAmount'
 import { formatMoney, isValidAmountInput, toDisplayAmount, toSmallestUnit } from '../../lib/decimal'
+import { isKnownToken, symbolFor } from '../../lib/tokens'
 
 interface AmountLimitCardProps {
   title: string
@@ -15,7 +17,33 @@ interface AmountLimitCardProps {
 }
 
 /** Shared by the daily cap and per-call max forms — same shape, different contract call. */
-export function AmountLimitCard({ title, helpText, currentSmallestUnit, token, onSave, saving, saveError }: AmountLimitCardProps) {
+export function AmountLimitCard(props: AmountLimitCardProps) {
+  // A limit in a token whose decimals aren't verified can't be edited: the
+  // typed amount would have to be scaled by a guess. Show it read-only.
+  if (!isKnownToken(props.token)) return <UnverifiedLimitCard {...props} />
+  return <EditableAmountLimitCard {...props} />
+}
+
+function UnverifiedLimitCard({ title, helpText, currentSmallestUnit, token }: AmountLimitCardProps) {
+  return (
+    <Card title={title}>
+      <p className="mb-3 text-sm text-ink-muted">{helpText}</p>
+      <p className="mb-3 text-sm text-ink-muted">
+        Current: <MoneyAmount amount={currentSmallestUnit} token={token} className="font-medium text-ink" />
+      </p>
+      <div role="note" className="rounded-md border border-warning bg-warning-soft px-3 py-2 text-sm text-ink">
+        <p className="font-medium">Editing is blocked for this token</p>
+        <p className="mt-1 text-ink-muted">
+          Bridle doesn't know how many decimal places {symbolFor(token)} uses, so it can't turn an amount you type into the
+          right on-chain value. Ask your operator to verify the token's decimals and add it to{' '}
+          <code className="font-mono text-xs">VITE_TOKEN_DECIMALS</code>, then reload.
+        </p>
+      </div>
+    </Card>
+  )
+}
+
+function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, onSave, saving, saveError }: AmountLimitCardProps) {
   const currentDisplay = toDisplayAmount(currentSmallestUnit, token)
   const [draft, setDraft] = useState(currentDisplay)
   const [confirmOpen, setConfirmOpen] = useState(false)

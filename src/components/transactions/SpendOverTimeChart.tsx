@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { StatsBucket } from '../../api/types'
 import { toDisplayAmount } from '../../lib/decimal'
-import { symbolFor } from '../../lib/tokens'
+import { isKnownToken, symbolFor } from '../../lib/tokens'
 import { Card } from '../common/Card'
 
 interface ChartRow {
@@ -35,7 +35,11 @@ export function SpendOverTimeChart({ buckets, token }: { buckets: StatsBucket[];
               <YAxis tick={{ fontSize: 12, fill: 'var(--color-ink-muted)' }} axisLine={false} tickLine={false} width={48} />
               <Tooltip
                 cursor={{ fill: 'var(--color-paper-muted)' }}
-                formatter={(value) => [`${Number(value)} ${symbolFor(token)}`, 'Approved spend']}
+                // Chart values are display-only (bar heights); exact amounts live in the table and CSV.
+                formatter={(value) => [
+                  isKnownToken(token) ? `${String(value)} ${symbolFor(token)}` : `${String(value)} raw units of ${symbolFor(token)}`,
+                  'Approved spend',
+                ]}
                 contentStyle={{
                   background: 'var(--color-paper)',
                   border: '1px solid var(--color-border)',

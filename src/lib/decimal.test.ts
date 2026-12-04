@@ -1,5 +1,14 @@
-import { describe, expect, it } from 'vitest'
-import { formatMoney, isValidAmountInput, spentFraction, toDisplayAmount, toSmallestUnit } from './decimal'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  formatMoney,
+  isAmountAtMost,
+  isValidAmountInput,
+  spentFraction,
+  toDisplayAmount,
+  toRawUnits,
+  toSmallestUnit,
+  UnknownTokenDecimalsError,
+} from './decimal'
 
 describe('toDisplayAmount / toSmallestUnit (native XLM, 7 decimals)', () => {
   it('round-trips whole and fractional amounts exactly', () => {
@@ -54,5 +63,59 @@ describe('spentFraction', () => {
 
   it('returns 0 rather than dividing by zero when no cap is configured', () => {
     expect(spentFraction('10', '0')).toBe(0)
+  })
+})
+
+describe('isAmountAtMost', () => {
+  it('compares typed amounts exactly, not as floats', () => {
+    expect(isAmountAtMost('5', '50')).toBe(true)
+    expect(isAmountAtMost('50', '50')).toBe(true)
+    expect(isAmountAtMost('50.0000001', '50')).toBe(false)
+    // As floats these are equal (both 9007199254740992); as decimals they are not.
+    expect(isAmountAtMost('9007199254740993', '9007199254740992')).toBe(false)
+  })
+})
+
+describe('tokens with unverified decimals', () => {
+  const UNKNOWN = 'CAUNKNOWNTOKENAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+
+  it('displays raw integer units instead of scaling by a guessed number of decimals', () => {
+    expect(toDisplayAmount('1250000000', UNKNOWN)).toBe('1250000000')
+    expect(formatMoney('1250000000', UNKNOWN)).toBe('1250000000 raw units of CAUN…AAAA')
+    expect(toRawUnits(1250000000)).toBe('1250000000')
+  })
+
+  it('refuses to convert a typed amount into chain units', () => {
+    expect(() => toSmallestUnit('5', UNKNOWN)).toThrow(UnknownTokenDecimalsError)
+    expect(isValidAmountInput('5', UNKNOWN)).toBe(false)
+  })
+})
+
+describe('zero-decimal tokens', () => {
+  const WHOLE = 'CAWHOLEUNITSTOKENAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  async function load() {
+    vi.stubEnv('VITE_TOKEN_DECIMALS', `{"${WHOLE}":0}`)
+    vi.resetModules()
+    return import('./decimal')
+  }
+
+  it('round-trips whole amounts unchanged', async () => {
+    const d = await load()
+    expect(d.toDisplayAmount('42', WHOLE)).toBe('42')
+    expect(d.toSmallestUnit('42', WHOLE)).toBe('42')
+    expect(d.formatMoney('42', WHOLE)).toBe('42 CAWH…AAAA')
+  })
+
+  it('rejects any fractional amount', async () => {
+    const d = await load()
+    expect(() => d.toSmallestUnit('1.5', WHOLE)).toThrow(/only supports whole amounts/)
+    expect(d.isValidAmountInput('1.5', WHOLE)).toBe(false)
+    expect(d.isValidAmountInput('3', WHOLE)).toBe(true)
   })
 })

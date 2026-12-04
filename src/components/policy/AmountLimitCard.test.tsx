@@ -64,3 +64,19 @@ describe('AmountLimitCard', () => {
     expect(onSave).toHaveBeenCalledWith('50000000')
   })
 })
+
+describe('AmountLimitCard with a token whose decimals are unverified', () => {
+  const UNKNOWN = 'CAUNKNOWNTOKENAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+
+  it('shows the raw current value with a badge and offers no way to edit or sign', () => {
+    const onSave = vi.fn()
+    render(<AmountLimitCard title="Daily cap" helpText="help" currentSmallestUnit="1000000" token={UNKNOWN} onSave={onSave} saving={false} saveError={null} />)
+
+    expect(screen.getByText(/1000000 raw units of CAUN…AAAA/)).toBeInTheDocument()
+    expect(screen.getByText('Unknown token, decimals unverified')).toBeInTheDocument()
+    expect(screen.getByText('Editing is blocked for this token')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
+  })
+})

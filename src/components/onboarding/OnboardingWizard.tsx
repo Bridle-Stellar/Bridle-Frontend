@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { isValidAmountInput, toSmallestUnit } from '../../lib/decimal'
+import { isAmountAtMost, isValidAmountInput, toSmallestUnit } from '../../lib/decimal'
 import { useOnboardingSetup } from '../../hooks/useOnboardingSetup'
 import { looksLikeStellarAddress } from '../../lib/stellarAddress'
 import { Card } from '../common/Card'
@@ -23,8 +23,7 @@ export function OnboardingWizard() {
   const perCallMaxValid = isValidAmountInput(perCallMax, TOKEN)
   const destinationValid = looksLikeStellarAddress(destination)
   const categoryValid = category.trim().length > 0
-  const perCallNotOverCap =
-    dailyCapValid && perCallMaxValid && Number(perCallMax) <= Number(dailyCap)
+  const perCallNotOverCap = dailyCapValid && perCallMaxValid && isAmountAtMost(perCallMax, dailyCap)
   const canSubmit = dailyCapValid && perCallMaxValid && perCallNotOverCap && destinationValid && categoryValid && !running
 
   async function handleSubmit() {
