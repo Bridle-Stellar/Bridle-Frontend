@@ -166,6 +166,31 @@ its amounts are shown in raw on-chain units with an **"Unknown token,
 decimals unverified"** badge, and the Policy page blocks editing limits
 in it.
 
+## Security headers
+
+Production builds (including the live demo) carry a Content-Security-Policy
+as a `<meta>` tag, injected at build time by `config/csp.ts`. GitHub Pages
+can't set response headers, so a `<meta>` tag is the only option there.
+
+- Everything is `'self'`-only. **No `'unsafe-inline'` or `'unsafe-eval'`**
+  is used anywhere. Inline `style` props from React and Recharts are set
+  through the CSSOM, which `style-src` doesn't restrict.
+- `connect-src` is `'self'` for the demo, which never makes network calls.
+  Real builds add only the origins of `VITE_BRIDLE_API_URL` and
+  `VITE_SOROBAN_RPC_URL`.
+- `vite dev` gets no CSP, because its HMR client needs inline scripts.
+- The Playwright `demo` project runs against the production demo build and
+  fails on any CSP violation (`e2e/demo-csp.spec.ts`).
+
+What a `<meta>` CSP can't do: browsers ignore `frame-ancestors`,
+`report-uri` and `sandbox` in it. If you host a real deployment yourself,
+also send `Content-Security-Policy: frame-ancestors 'none'` (or
+`X-Frame-Options: DENY`) as an HTTP header to prevent clickjacking.
+
+Dependencies: CI runs `npm audit --audit-level=high` on every push and PR,
+and Dependabot (`.github/dependabot.yml`) opens weekly update PRs for npm
+packages and GitHub Actions.
+
 ## Testing
 
 ```bash

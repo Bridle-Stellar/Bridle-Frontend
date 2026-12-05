@@ -28,6 +28,18 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  audit:
+    name: Dependency audit (high+)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Reads package-lock.json against the npm advisory database; fails on
+      # any high or critical advisory, in runtime or dev dependencies.
+      - run: npm audit --audit-level=high
+
   e2e:
     name: Playwright e2e
     runs-on: ubuntu-latest
