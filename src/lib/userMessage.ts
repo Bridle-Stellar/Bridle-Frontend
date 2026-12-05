@@ -5,7 +5,8 @@
  * libraries, the browser or the backend are never shown directly; only
  * errors this app wrote itself pass their message through.
  */
-import { ApiError, NetworkError } from '../api/client'
+import { ApiError, NetworkError, hasApiKey } from '../api/client'
+import { MalformedPolicyError } from '../api/policy'
 import { UnknownTokenDecimalsError } from './decimal'
 import { AccountChangedError, FreighterError, FreighterNotInstalledError, WalletDeclinedError, WalletLockedError } from './freighter'
 import { shortenAddress } from './format'
@@ -14,18 +15,47 @@ import { SubmitTxError } from './submitTx'
 
 const NOTHING_CHANGED = 'Nothing was changed.'
 
-function backendDetail(body: unknown): string | null {
-  if (body && typeof body === 'object' && 'detail' in body) {
-    const detail = (body as { detail: unknown }).detail
-    // FastAPI validation errors are arrays of objects: too technical to show.
-    if (typeof detail === 'string' && detail.length > 0 && detail.length <= 200) return detail
-  }
+function detailOf(body: unknown): unknown {
+  return body && typeof body === 'object' && 'detail' in body ? (body as { detail: unknown }).detail : undefined
+}
+
+/** v0.2 error code from `{"detail": {"error": "...", "message": "..."}}`, if present. */
+function errorCode(body: unknown): string | null {
+  const detail = detailOf(body)
+  if (detail && typeof detail === 'object' && 'error' in detail && typeof detail.error === 'string') return detail.error
   return null
 }
 
+/** A short human sentence from the backend: a string detail (v0.1) or an object's `message` (v0.2). */
+function backendDetail(body: unknown): string | null {
+  const detail = detailOf(body)
+  const text =
+    typeof detail === 'string'
+      ? detail
+      : detail && typeof detail === 'object' && 'message' in detail && typeof detail.message === 'string'
+        ? detail.message
+        : null
+  // FastAPI validation errors are arrays of objects: too technical to show.
+  return text && text.length > 0 && text.length <= 200 ? text : null
+}
+
+/** Every backend error carries its request ID (v0.2+), so the owner can quote it to the operator. */
 function describeApiError(err: ApiError): string {
-  if (err.status === 401 || err.status === 403) {
-    return "Bridle Backend says this session isn't allowed to do that. Disconnect and reconnect your wallet, then try again. If it keeps happening, the backend's access settings may need checking."
+  const text = describeApiStatus(err)
+  return err.requestId ? `${text} Request ID: ${err.requestId}` : text
+}
+
+function describeApiStatus(err: ApiError): string {
+  if (err.status === 401) {
+    return hasApiKey()
+      ? "Bridle Backend didn't accept this dashboard's API key. It may have been revoked or mistyped. Ask the operator to check VITE_BRIDLE_API_KEY, then rebuild the dashboard."
+      : 'This Bridle Backend needs an API key to show transaction history. Ask the operator for a key issued to this dashboard, set it as VITE_BRIDLE_API_KEY, then rebuild the dashboard.'
+  }
+  if (err.status === 403) {
+    return "Bridle Backend refused this request. If it keeps happening, ask the operator to check the backend's access settings."
+  }
+  if (err.status === 502 && errorCode(err.body) === 'policy_unavailable') {
+    return "Bridle Backend couldn't read your policy from the chain just now, so nothing is shown rather than a guess. Try again in a moment."
   }
   if (err.status === 429) {
     const wait = err.retryAfterSeconds ? `Wait ${err.retryAfterSeconds} second${err.retryAfterSeconds === 1 ? '' : 's'}` : 'Wait a moment'
@@ -60,6 +90,9 @@ export function describeError(err: unknown): string {
     return "Can't reach Bridle Backend. Check that it's running and that this dashboard points at it (VITE_BRIDLE_API_URL), then try again."
   }
   if (err instanceof ApiError) return describeApiError(err)
+  if (err instanceof MalformedPolicyError) {
+    return "Bridle Backend sent a policy this dashboard can't read, so nothing is shown rather than a guess. The backend may be running a version this dashboard doesn't support."
+  }
   if (err instanceof SubmitTxError) {
     return err.hash ? `${err.message} Transaction hash: ${shortenAddress(err.hash, 8, 8)}.` : err.message
   }

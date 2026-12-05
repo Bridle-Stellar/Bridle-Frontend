@@ -51,3 +51,19 @@ describe('TransactionsPage', () => {
     expect(screen.getByText('No results')).toBeInTheDocument()
   })
 })
+
+describe('TransactionsPage: x402 payments', () => {
+  it('labels an x402 payment as authorized and settled by the API instead of missing a hash', async () => {
+    const x402 = tx({
+      id: 'x1',
+      detail: "x402: spend authorized and recorded on-chain; the transfer is settled by the API's facilitator, not by this relay.",
+      payment_tx_hash: null,
+    })
+    mockBackend({
+      '/transactions': () => json({ items: [x402, tx({ id: 'plain', payment_tx_hash: 'abc' })], total: 2, limit: 20, offset: 0 }),
+      '/transactions/stats': () => json({ by_destination: [], over_time: [] }),
+    })
+    renderWithProviders(<TransactionsPage />)
+    expect(await screen.findAllByText('x402 · authorized, settled by the API')).toHaveLength(1)
+  })
+})

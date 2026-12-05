@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { buildAddAllowlistEntryTx, buildKillSwitchTx, buildSetDailyCapTx, buildSetPerCallMaxTx } from '../api/policy'
-import { queryKeys } from '../api/queryKeys'
+import { refreshPolicyAfterWrite } from './usePolicy'
 import type { UnsignedTransactionEnvelope } from '../api/types'
 import { useWallet } from '../context/walletState'
 import { signAndSubmitPolicyTx } from '../lib/policyTx'
@@ -98,8 +98,7 @@ export function useOnboardingSetup() {
       }
 
       setRunning(false)
-      queryClient.invalidateQueries({ queryKey: queryKeys.policy })
-      queryClient.invalidateQueries({ queryKey: queryKeys.spendSummary })
+      await refreshPolicyAfterWrite(queryClient)
     },
     [address, networkPassphrase, queryClient],
   )

@@ -4,6 +4,8 @@ import { describeRejection } from '../../lib/rejectionReasons'
 import { FixShortcutLink } from '../common/FixShortcutLink'
 import { MoneyAmount } from '../common/MoneyAmount'
 import { StatusPill } from '../common/StatusPill'
+import { X402Badge } from '../common/X402Badge'
+import { isX402Payment } from '../../lib/x402'
 
 export function TransactionTable({ page, onPageChange }: { page: TransactionPage; onPageChange: (offset: number) => void }) {
   const from = page.total === 0 ? 0 : page.offset + 1
@@ -26,12 +28,17 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
             {page.items.map((tx) => (
               <tr key={tx.id}>
                 <td className="px-4 py-2.5">
-                  <StatusPill status={tx.status} />
+                  <div className="flex flex-col items-start gap-1">
+                    <StatusPill status={tx.status} />
+                    {isX402Payment(tx) && <X402Badge />}
+                  </div>
                 </td>
                 <td className="px-4 py-2.5 font-medium text-ink">
                   <MoneyAmount amount={tx.amount} token={tx.token} />
                 </td>
-                <td className="px-4 py-2.5 font-mono text-xs text-ink-muted">{shortenAddress(tx.destination, 6, 6)}</td>
+                <td className="px-4 py-2.5 font-mono text-xs text-ink-muted" title={isX402Payment(tx) ? `x402 merchant ${tx.destination}` : tx.destination}>
+                  {shortenAddress(tx.destination, 6, 6)}
+                </td>
                 <td className="px-4 py-2.5 text-ink-muted">
                   {tx.status === 'rejected' ? (
                     <>

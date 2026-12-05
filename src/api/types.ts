@@ -158,24 +158,15 @@ export interface AcceptOwnershipRequest {
 }
 
 // ---------------------------------------------------------------------------
-// GET /policy — UNCONFIRMED, DOCUMENTED STUB. Does not exist yet.
+// GET /policy (Bridle Backend 0.2.0+). A read of the contract's own
+// get_policy() and get_spend_status(), served from a short cache unless
+// ?fresh=true. A 0.1 backend answers 404: src/api/policy.ts turns that
+// into `available: false` and the UI says it can't confirm the policy
+// rather than guessing. 0.2 answers 502 policy_unavailable when it can't
+// read the chain; that is an error, never a default.
 //
-// Confirmed still true against Bridle Backend's finalized README: it
-// exposes /transactions/* (reads) and /policy/* (a write proxy -> unsigned
-// XDR, one endpoint per contract function) but no endpoint returns the
-// *current* full policy snapshot (daily cap, per-call max, allowlist,
-// registered agents, owner, kill-switch state). Internally its
-// SorobanContractClient already computes all of this
-// (get_policy_snapshot() + get_spend_status()) for the local pre-check —
-// it just isn't surfaced through a router.
-//
-// `src/api/policy.ts` calls GET /policy defensively: a 404 (or any
-// failure) is treated as "not yet available" rather than a hard error, and
-// the UI shows an explicit "can't confirm current policy" state instead of
-// guessing or hiding the gap. See this repo's README, "Known gaps", for
-// the follow-up needed in Bridle Backend to make this real — it's a small
-// addition (one router function serializing PolicySnapshot + SpendStatus,
-// mirroring how /transactions/summary already partially does this).
+// 0.2 sends the four amounts as JSON integers. src/api/policy.ts parses
+// them exactly into the decimal strings below.
 // ---------------------------------------------------------------------------
 
 export interface AllowlistEntry {
@@ -192,7 +183,12 @@ export interface PolicyState {
   daily_cap: string
   per_call_max: string
   spent_today: string
+  /** daily_cap - spent_today. Can be negative if the cap was lowered below today's spend. */
   remaining_today: string
   kill_switch_active: boolean
   allowlist: AllowlistEntry[]
+  /** 0.2+: start (00:00 UTC) of the day spent_today covers. */
+  period_start?: string
+  /** 0.2+: when Bridle Backend read these values from the chain. */
+  fetched_at?: string
 }

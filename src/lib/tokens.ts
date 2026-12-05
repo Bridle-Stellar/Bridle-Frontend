@@ -1,3 +1,6 @@
+import { Asset } from '@stellar/stellar-sdk'
+import { EXPECTED_NETWORK_PASSPHRASE } from './network'
+
 /**
  * Token decimals and display symbols.
  *
@@ -18,12 +21,23 @@
  * decimals in a money UI shows a wrong amount.
  */
 
+/**
+ * Native XLM's Stellar Asset Contract ID on the network this dashboard is
+ * set up for. Bridle Backend v0.2 reports the policy's token as a SEP-41
+ * contract ID, so XLM arrives as this ID rather than as "native". It is
+ * derived from the network passphrase, not configured, so it can't be
+ * mistyped.
+ */
+export const NATIVE_XLM_CONTRACT_ID = Asset.native().contractId(EXPECTED_NETWORK_PASSPHRASE)
+
 const BUILT_IN_DECIMALS: Readonly<Record<string, number>> = {
   native: 7,
+  [NATIVE_XLM_CONTRACT_ID]: 7,
 }
 
 const SYMBOLS: Readonly<Record<string, string>> = {
   native: 'XLM',
+  [NATIVE_XLM_CONTRACT_ID]: 'XLM',
 }
 
 /** Largest scale accepted from config. SEP-41 `decimals()` is a u32, but no real token needs more than this. */

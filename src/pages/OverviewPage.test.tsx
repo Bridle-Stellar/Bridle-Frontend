@@ -61,10 +61,17 @@ describe('OverviewPage', () => {
 })
 
 describe('OverviewPage backend errors (Bridle Backend v0.2 auth and rate limits)', () => {
-  it('explains a 401 without showing the raw status', async () => {
-    mockBackend({ '/transactions/summary': () => json({ detail: 'Not authenticated' }, 401) })
+  it('explains a 401 as a missing API key, with the request ID, without showing the raw status', async () => {
+    mockBackend({
+      '/transactions/summary': () =>
+        json(
+          { detail: { error: 'unauthorized', message: 'Missing or invalid API key. Send it in the X-API-Key header.' } },
+          401,
+          { 'WWW-Authenticate': 'X-API-Key', 'X-Request-ID': 'req-401' },
+        ),
+    })
     renderWithProviders(<OverviewPage />)
-    expect(await screen.findByText(/Disconnect and reconnect your wallet/)).toBeInTheDocument()
+    expect(await screen.findByText(/needs an API key .* VITE_BRIDLE_API_KEY.* Request ID: req-401/)).toBeInTheDocument()
     expect(screen.queryByText(/failed with 401/)).not.toBeInTheDocument()
   })
 

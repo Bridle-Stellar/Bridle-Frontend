@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, NetworkError } from '../api/client'
+import { MalformedPolicyError } from '../api/policy'
 import { UnknownTokenDecimalsError } from './decimal'
 import { AccountChangedError, FreighterError, FreighterNotInstalledError, WalletDeclinedError, WalletLockedError } from './freighter'
 import { NetworkMismatchError } from './network'
@@ -28,9 +29,32 @@ describe('describeError', () => {
     expect(describeError(new NetworkError(new TypeError('Failed to fetch')))).toMatch(/^Can't reach Bridle Backend\. .*VITE_BRIDLE_API_URL/)
   })
 
-  it('backend 401/403 tells the owner to reconnect', () => {
-    expect(describeError(new ApiError(401, 'x'))).toMatch(/Disconnect and reconnect your wallet/)
-    expect(describeError(new ApiError(403, 'x'))).toMatch(/Disconnect and reconnect your wallet/)
+  it('backend 401 points at the dashboard API key, not the wallet', () => {
+    const unauthorized = { detail: { error: 'unauthorized', message: 'Missing or invalid API key. Send it in the X-API-Key header.' } }
+    const message = describeError(new ApiError(401, 'x', unauthorized))
+    // No key is configured in tests.
+    expect(message).toMatch(/needs an API key .* VITE_BRIDLE_API_KEY/)
+    expect(message).not.toMatch(/wallet/i)
+    expect(describeError(new ApiError(403, 'x'))).toMatch(/refused this request/)
+  })
+
+  it("backend 502 policy_unavailable says the chain couldn't be read and nothing was guessed", () => {
+    const body = { detail: { error: 'policy_unavailable', message: 'RPC timed out' } }
+    expect(describeError(new ApiError(502, 'x', body))).toMatch(/couldn't read your policy from the chain .* rather than a guess/)
+  })
+
+  it("adds Bridle Backend's request ID so the owner can quote it", () => {
+    expect(describeError(new ApiError(500, 'x', undefined, null, 'req-abc.123'))).toMatch(/ Request ID: req-abc\.123$/)
+    expect(describeError(new ApiError(500, 'x'))).not.toMatch(/Request ID/)
+  })
+
+  it("shows a v0.2 error object's message for a 4xx", () => {
+    const body = { detail: { error: 'invalid_destination', message: 'Destination must be a G... or C... address.' } }
+    expect(describeError(new ApiError(400, 'x', body))).toBe("Bridle Backend didn't accept this: Destination must be a G... or C... address.")
+  })
+
+  it("says a policy it can't parse is not shown, rather than guessing", () => {
+    expect(describeError(new MalformedPolicyError('daily_cap'))).toMatch(/can't read, so nothing is shown rather than a guess/)
   })
 
   it('backend 429 says how long to wait when Retry-After is known', () => {
