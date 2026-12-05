@@ -27,8 +27,8 @@ export function KillSwitchToggle({ active, onToggle, saving, error }: KillSwitch
         <button
           type="button"
           onClick={() => setConfirmOpen(true)}
-          className={`shrink-0 rounded-md px-4 py-2 text-sm font-semibold text-white ${
-            active ? 'bg-healthy hover:opacity-90' : 'bg-blocked hover:opacity-90'
+          className={`shrink-0 rounded-md px-4 py-2 text-sm font-semibold ${
+            active ? 'bg-healthy text-on-healthy hover:opacity-90' : 'bg-blocked text-on-blocked hover:opacity-90'
           }`}
         >
           {active ? 'Resume spending' : 'Stop all spending'}

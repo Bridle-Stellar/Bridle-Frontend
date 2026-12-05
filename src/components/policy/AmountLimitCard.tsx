@@ -72,14 +72,14 @@ function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, 
           inputMode="decimal"
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+          className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent"
           aria-label={title}
         />
         <button
           type="button"
           disabled={!hasChanged}
           onClick={() => setConfirmOpen(true)}
-          className="shrink-0 rounded-md bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-40"
+          className="shrink-0 rounded-md bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-40"
         >
           Save
         </button>

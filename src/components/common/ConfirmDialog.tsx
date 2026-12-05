@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
+import { useEffect, useId, useRef } from 'react'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -16,8 +17,23 @@ interface ConfirmDialogProps {
   children?: ReactNode
 }
 
-export function ConfirmDialog({
-  open,
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Modal confirm step shown before every owner signature.
+ *
+ * Keyboard behaviour (WAI-ARIA dialog pattern):
+ * - on open, focus moves to Cancel, the safe choice, so Enter never signs by accident
+ * - Tab / Shift+Tab cycle inside the dialog only
+ * - Escape cancels, unless a signature is in flight
+ * - on close, focus returns to the element that opened it
+ */
+export function ConfirmDialog(props: ConfirmDialogProps) {
+  if (!props.open) return null
+  return <DialogPanel {...props} />
+}
+
+function DialogPanel({
   title,
   description,
   confirmLabel = 'Confirm',
@@ -30,15 +46,63 @@ export function ConfirmDialog({
   onCancel,
   children,
 }: ConfirmDialogProps) {
-  if (!open) return null
+  const titleId = useId()
+  const descriptionId = useId()
+  const panelRef = useRef<HTMLDivElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    cancelRef.current?.focus()
+    return () => {
+      // Return focus to whatever opened the dialog, if it's still on the page.
+      if (opener && opener.isConnected) opener.focus()
+    }
+  }, [])
+
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'Escape') {
+      event.stopPropagation()
+      if (!busy) onCancel()
+      return
+    }
+    if (event.key !== 'Tab' || !panelRef.current) return
+    const focusable = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)]
+    if (focusable.length === 0) {
+      event.preventDefault()
+      return
+    }
+    const first = focusable[0]
+    const last = focusable[focusable.length - 1]
+    const active = document.activeElement
+    if (event.shiftKey && (active === first || !panelRef.current.contains(active))) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && (active === last || !panelRef.current.contains(active))) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" className="w-full max-w-md rounded-xl border border-border bg-paper p-6 shadow-xl">
-        <h2 id="confirm-dialog-title" className="text-base font-semibold text-ink">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onKeyDown={handleKeyDown}>
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        aria-busy={busy || undefined}
+        className="w-full max-w-md rounded-xl border border-border bg-paper p-6 shadow-xl"
+      >
+        <h2 id={titleId} className="text-base font-semibold text-ink">
           {title}
         </h2>
-        {description && <p className="mt-2 text-sm text-ink-muted">{description}</p>}
+        {description && (
+          <p id={descriptionId} className="mt-2 text-sm text-ink-muted">
+            {description}
+          </p>
+        )}
         {children && <div className="mt-4">{children}</div>}
         {errorMessage && (
           <p className="mt-4 rounded-md bg-blocked-soft px-3 py-2 text-sm text-blocked" role="alert">
@@ -47,6 +111,7 @@ export function ConfirmDialog({
         )}
         <div className="mt-6 flex justify-end gap-3">
           <button
+            ref={cancelRef}
             type="button"
             onClick={onCancel}
             disabled={busy}
@@ -58,8 +123,8 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60 ${
-              tone === 'danger' ? 'bg-blocked hover:opacity-90' : 'bg-accent hover:bg-accent-hover'
+            className={`rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-60 ${
+              tone === 'danger' ? 'bg-blocked text-on-blocked hover:opacity-90' : 'bg-accent text-on-accent hover:bg-accent-hover'
             }`}
           >
             {busy ? busyLabel : confirmLabel}

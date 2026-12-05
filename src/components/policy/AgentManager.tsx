@@ -45,10 +45,11 @@ export function AgentManager({ agents, onAdd, onRemove, saving, error }: AgentMa
 
       <div className="space-y-2">
         <input
+          aria-label="Agent Stellar address"
           placeholder="Agent Stellar address (G...)"
           value={agent}
           onChange={(event) => setAgent(event.target.value)}
-          className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm font-mono text-ink focus:border-accent focus:outline-none"
+          className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm font-mono text-ink focus:border-accent"
         />
         {agent.trim() !== '' && !valid && <p className="text-sm text-blocked">That doesn't look like a valid Stellar address.</p>}
         {valid && alreadyRegistered && <p className="text-sm text-warning">This agent is already registered.</p>}
@@ -56,7 +57,7 @@ export function AgentManager({ agents, onAdd, onRemove, saving, error }: AgentMa
           type="button"
           disabled={!valid || alreadyRegistered}
           onClick={() => setConfirmAdd(true)}
-          className="w-full rounded-md bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-40"
+          className="w-full rounded-md bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-40"
         >
           Register agent
         </button>

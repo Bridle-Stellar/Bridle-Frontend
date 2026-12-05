@@ -166,6 +166,26 @@ its amounts are shown in raw on-chain units with an **"Unknown token,
 decimals unverified"** badge, and the Policy page blocks editing limits
 in it.
 
+## Accessibility and trust signals
+
+- **Status colours mean one thing everywhere**: healthy (green), warning
+  (amber) and blocked (red). They are never decorative, and colour is
+  never the only signal: pills carry text, and the spend bar has an
+  accessible name and a spoken percentage.
+- **Every pairing meets WCAG AA contrast in light and dark mode**
+  (`src/index.css`). Text on a filled button or pill uses the `on-*`
+  tokens instead of hardcoded white.
+- **The confirm step before every signature is keyboard-safe**: focus
+  starts on Cancel, Tab is trapped inside the dialog, Escape cancels, and
+  focus returns to the button that opened it. The red "danger" tone is
+  reserved for the emergency stop.
+- **Visible focus ring** on every interactive element.
+- **Checked in CI**: `e2e/demo-a11y.spec.ts` runs axe-core (WCAG 2.0, 2.1
+  and 2.2 A/AA rules) on every screen, both confirm dialogs and the
+  emergency-stop state, in both colour schemes, and fails on any serious
+  or critical violation. `e2e/demo-keyboard.spec.ts` drives the confirm
+  dialog with the keyboard only.
+
 ## Security headers
 
 Production builds (including the live demo) carry a Content-Security-Policy
