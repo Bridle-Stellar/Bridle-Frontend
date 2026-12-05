@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { json, mockBackend, mockBackendDown } from '../test/mockFetch'
 import { ApiError, apiGet, apiPost, NetworkError } from './client'
 
@@ -54,5 +54,35 @@ describe('Retry-After', () => {
     mockBackend({ '/x': () => json({}, 429, { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' }) })
     const err = (await apiGet('/x').catch((e: unknown) => e)) as ApiError
     expect(err.retryAfterSeconds).toBeNull()
+  })
+})
+
+describe('Bridle Backend v0.2 headers', () => {
+  it('keeps X-Request-ID from an error response, and drops one that is not safe to show', async () => {
+    mockBackend({ '/x': () => json({}, 500, { 'X-Request-ID': 'a1b2-c3.d_4' }) })
+    expect(((await apiGet('/x').catch((e: unknown) => e)) as ApiError).requestId).toBe('a1b2-c3.d_4')
+    mockBackend({ '/x': () => json({}, 500, { 'X-Request-ID': '<script>' }) })
+    expect(((await apiGet('/x').catch((e: unknown) => e)) as ApiError).requestId).toBeNull()
+  })
+
+  it('sends no API key header when none is configured', async () => {
+    const spy = mockBackend({ '/transactions': () => json({}) })
+    await apiGet('/transactions')
+    expect(new Headers((spy.mock.calls[0][1] as RequestInit).headers).has('X-API-Key')).toBe(false)
+  })
+
+  it('sends VITE_BRIDLE_API_KEY as X-API-Key when configured', async () => {
+    vi.stubEnv('VITE_BRIDLE_API_KEY', '  test-dashboard-key  ')
+    vi.resetModules()
+    try {
+      const fresh = await import('./client')
+      const spy = mockBackend({ '/transactions': () => json({}) })
+      await fresh.apiGet('/transactions')
+      expect(new Headers((spy.mock.calls[0][1] as RequestInit).headers).get('X-API-Key')).toBe('test-dashboard-key')
+      expect(fresh.hasApiKey()).toBe(true)
+    } finally {
+      vi.unstubAllEnvs()
+      vi.resetModules()
+    }
   })
 })

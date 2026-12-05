@@ -5,6 +5,8 @@ import { describeRejection } from '../../lib/rejectionReasons'
 import { Card } from '../common/Card'
 import { MoneyAmount } from '../common/MoneyAmount'
 import { StatusPill } from '../common/StatusPill'
+import { X402Badge } from '../common/X402Badge'
+import { isX402Payment } from '../../lib/x402'
 
 export function RecentActivityList({ transactions }: { transactions: TransactionOut[] }) {
   return (
@@ -25,6 +27,7 @@ export function RecentActivityList({ transactions }: { transactions: Transaction
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <StatusPill status={tx.status} />
+                  {isX402Payment(tx) && <X402Badge />}
                   <span className="truncate font-medium text-ink">
                     <MoneyAmount amount={tx.amount} token={tx.token} />
                   </span>

@@ -88,7 +88,23 @@ npm run dev
 
 Set `VITE_BRIDLE_API_URL` in `.env` to a running Bridle Backend instance
 (defaults to `http://localhost:8000`). See that repo's README for how to
-run it locally. `VITE_SOROBAN_RPC_URL` and `VITE_STELLAR_NETWORK_PASSPHRASE`
+run it locally.
+
+Bridle Backend 0.2.0 and later require an API key for the transaction
+history (`/transactions/*`). Set `VITE_BRIDLE_API_KEY`; the dashboard
+sends it as `X-API-Key`. **The key is built into the JavaScript bundle,
+so anyone who can load the dashboard can read it.** Ask the operator for
+a key issued to the dashboard alone, so it can be revoked without
+affecting agents, and keep a build with a key on a private URL. For a
+public dashboard, put `/transactions/*` behind your own server instead
+(Bridle Backend's handoff notes say the same). `GET /policy` and the
+unsigned `POST /policy/*` builders need no key. Error messages include
+the backend's `X-Request-ID` so it can be found in the backend logs.
+
+| Bridle Frontend | Bridle Backend | Notes |
+|---|---|---|
+| before 0.2.0 | 0.1.0 | No API key, no `GET /policy` (policy shown as "can't confirm"). |
+| 0.2.0 | 0.1.0, 0.2.0 | 0.2.0 needs `VITE_BRIDLE_API_KEY`. Policy is read with `?fresh=true` after each signed change. | `VITE_SOROBAN_RPC_URL` and `VITE_STELLAR_NETWORK_PASSPHRASE`
 must match Bridle Backend's `SOROBAN_RPC_URL` / `NETWORK_PASSPHRASE` — a
 mismatch shows a "wrong network" warning instead of silently signing a
 transaction for the wrong chain.
@@ -121,9 +137,8 @@ Freighter, and applies policy changes to the mock instead of signing or
 submitting anything. Every screen shows a permanent **Demo data** banner,
 and normal builds don't include the demo code at all.
 
-One difference from a real setup: the demo answers `GET /policy` with a
-sample policy so the Policy screen can be shown. Real Bridle Backend
-doesn't have that endpoint yet (see [Known gaps](#known-gaps)).
+The demo answers `GET /policy` the way Bridle Backend 0.2.0 does, and
+its transaction list includes one sample x402 payment.
 
 The `Deploy demo` workflow publishes `main` to GitHub Pages.
 
@@ -140,44 +155,28 @@ The `Deploy demo` workflow publishes `main` to GitHub Pages.
 
 ## Known gaps
 
-*Last checked 2026-10-08: Bridle Backend's `app/routers/policy.py` still has
-only `POST` routes, so the gap below is still open.*
+*Last checked 2026-12-05 against Bridle Backend 0.2.0 (`docs/FRONTEND_HANDOFF.md`).*
 
-This frontend was built by reading Bridle Backend's README and code
-directly (per the project brief: don't guess at the chain-interaction
-pattern, confirm it), and its API types were re-checked field-for-field
-against that repo's finalized README once Bridle Contract's own interface
-was confirmed. One real gap remains even in that final version:
+`GET /policy` now exists in Bridle Backend 0.2.0, so the dashboard shows
+the real daily cap, per-call max, allowlist, agents and emergency-stop
+state. Against a 0.1 backend, `GET /policy` is a 404 and the dashboard
+still says **"Can't confirm current policy details"** instead of
+guessing; if 0.2 can't read the chain it answers 502 and the dashboard
+says that, also without guessing. Gaps that remain:
 
-**No `GET /policy` endpoint.** Bridle Backend exposes `/policy/*` as a
-write-only proxy (POST an intended change, get back unsigned XDR) and
-`/transactions/summary` for the daily cap/spent/remaining numbers, but
-nothing returns the *current* full policy snapshot — per-call max, the
-allowlist, registered agents, or whether the emergency stop is on.
-Internally its `SorobanContractClient` already computes all of this for
-its own local pre-check; it's just never serialized through a router.
-
-This frontend handles it as follows (see `src/api/types.ts` and
-`src/api/policy.ts` for the full reasoning):
-
-- `getPolicyState()` calls `GET /policy` and treats a 404 as "not
-  implemented yet" (`{ available: false }`), not an error.
-- Anywhere that needs it — the emergency-stop banner on Overview, the
-  Policy and Settings pages — checks `available` and renders an explicit
-  **"Can't confirm current policy details"** notice instead of guessing a
-  default. This matters most for the kill switch: showing "off" when the
-  real state is unknown would be actively unsafe, so the app says it
-  doesn't know instead.
-- A genuine network/server failure (backend unreachable) is **not**
-  swallowed the same way — it surfaces as the normal "can't reach Bridle
-  right now" error state, so "down" is never confused with "not
-  implemented."
-
-**Fixing this properly is a small Bridle Backend change**, not a frontend
-workaround: one router function that serializes `PolicySnapshot` +
-`SpendStatus` (already computed for the local pre-check) as JSON. Once
-that endpoint exists, remove the `available` branching in
-`src/api/policy.ts` and the types stop being a documented assumption.
+- **No preview of a policy change's effect.** `POST /policy/preview` needs
+  Bridle Contract v0.2 and isn't in Backend 0.2.0, so the payment
+  simulator (upgrade plan item B1) is not built.
+- **No per-agent totals or agent filter.** `GET /transactions` filters by
+  status, destination and dates only. "Spent today, by agent" adds up one
+  200-row page in the browser and says when its totals may be low; the
+  Transactions screen can't filter by agent.
+- **No x402 filter or resource URL.** x402 payments are recognised from
+  their `detail` text and labelled "authorized, settled by the API". The
+  API URL that was paid is logged by the backend, not stored, so the
+  dashboard shows only the merchant address (the destination).
+- **Transaction amounts are JSON numbers.** Exact up to 2^53 smallest units
+  (about 900 million XLM). Policy amounts are parsed exactly at any size.
 
 ## Units and amounts
 

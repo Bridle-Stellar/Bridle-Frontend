@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { queryKeys } from '../api/queryKeys'
 import type { UnsignedTransactionEnvelope } from '../api/types'
 import { useWallet } from '../context/walletState'
 import { signAndSubmitPolicyTx } from '../lib/policyTx'
+import { refreshPolicyAfterWrite } from './usePolicy'
 
 /**
  * Every policy form shares the same flow: ask Bridle Backend to build an
@@ -23,9 +23,7 @@ export function useSignAndSubmitPolicyTx() {
       }
       return signAndSubmitPolicyTx(build, { address, networkPassphrase })
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.policy })
-      queryClient.invalidateQueries({ queryKey: queryKeys.spendSummary })
-    },
+    // Awaited, so the confirm step closes once the new value is on screen.
+    onSuccess: () => refreshPolicyAfterWrite(queryClient),
   })
 }

@@ -42,6 +42,21 @@ describe('token registry (with VITE_TOKEN_DECIMALS)', () => {
     expect(tokens.symbolFor('native')).toBe('XLM')
   })
 
+  it("knows native XLM's Stellar Asset Contract ID for the configured network (how Bridle Backend v0.2 reports it)", async () => {
+    const tokens = await loadWith('')
+    // Testnet is the default network; this is native XLM's contract ID on testnet.
+    expect(tokens.NATIVE_XLM_CONTRACT_ID).toBe('CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC')
+    expect(tokens.decimalsFor(tokens.NATIVE_XLM_CONTRACT_ID)).toBe(7)
+    expect(tokens.symbolFor(tokens.NATIVE_XLM_CONTRACT_ID)).toBe('XLM')
+    // Mainnet's XLM contract is a different ID, so it is not treated as XLM on a testnet dashboard.
+    expect(tokens.isKnownToken('CAS3J7GYLGXMF6TDJBBYYSE3HQ6BBSMLNUQ34T6TZMYMW2EVH34XOWMA')).toBe(false)
+  })
+
+  it('config cannot change the scale of the native XLM contract', async () => {
+    const tokens = await loadWith('{"CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC":2}')
+    expect(tokens.decimalsFor('CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC')).toBe(7)
+  })
+
   it('returns null — never a fallback guess — for a token it has not been told about', async () => {
     const tokens = await loadWith('')
     expect(tokens.isKnownToken(UNKNOWN)).toBe(false)

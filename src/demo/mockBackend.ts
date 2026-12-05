@@ -3,11 +3,8 @@
  * (see ./demoMode.ts). It answers the same routes, with the same response
  * shapes, as src/api/*. All data is made up and lives only in this tab.
  *
- * One deliberate difference from the real backend: it answers GET /policy.
- * The real Bridle Backend doesn't expose that read yet (see README, "Known
- * gaps"), so against a real backend the Policy screen shows "Can't confirm
- * current policy details" instead. The demo serves a sample policy so the
- * editing flow can be shown.
+ * It answers GET /policy like Bridle Backend 0.2.0 (amounts as decimal
+ * strings, which the real client also produces from 0.2's integers).
  *
  * Amounts follow the same smallest-unit convention as the real API and are
  * built and summed with decimal.js, never float math.
@@ -48,6 +45,9 @@ const REJECTION_DETAIL: Record<RejectionReason, string> = {
   upstream_error: 'Upstream payment error.',
 }
 
+/** Bridle Backend v0.2's exact detail for an x402 payment (app/routers/x402.py:X402_DETAIL). */
+const X402_DETAIL = "x402: spend authorized and recorded on-chain; the transfer is settled by the API's facilitator, not by this relay."
+
 /** Display XLM -> smallest-unit integer string, via the app's own decimal helpers. */
 function xlm(display: string): string {
   return toSmallestUnit(display, TOKEN)
@@ -61,6 +61,8 @@ interface Seed {
   dest: keyof typeof DEST
   amount: string
   reason?: RejectionReason
+  /** An x402 payment: approved, settled by the API's facilitator, so no payment hash. */
+  x402?: true
 }
 
 // Today's approved spend is 55 XLM against a 100 XLM cap, with two blocked
@@ -72,6 +74,7 @@ const SEEDS: Seed[] = [
   { day: 0, at: 0.5, dest: 'dataset', amount: '15' },
   { day: 0, at: 0.35, dest: 'compute', amount: '30', reason: 'per_call_max_exceeded' },
   { day: 0, at: 0.2, dest: 'openai', amount: '7.5' },
+  { day: 1, at: 0.9, dest: 'dataset', amount: '0.5', x402: true },
   { day: 1, at: 0.8, dest: 'openai', amount: '18' },
   { day: 1, at: 0.6, dest: 'compute', amount: '24' },
   { day: 1, at: 0.3, dest: 'dataset', amount: '9.75' },
@@ -119,8 +122,8 @@ function seedTransactions(now: Date): TransactionOut[] {
       amount: Number(xlm(seed.amount)),
       status,
       rejection_reason: seed.reason ?? null,
-      detail: seed.reason ? REJECTION_DETAIL[seed.reason] : null,
-      payment_tx_hash: seed.reason ? null : `demo${String(i + 1).padStart(4, '0')}`,
+      detail: seed.reason ? REJECTION_DETAIL[seed.reason] : seed.x402 ? X402_DETAIL : null,
+      payment_tx_hash: seed.reason || seed.x402 ? null : `demo${String(i + 1).padStart(4, '0')}`,
       contract_tx_hash: seed.reason ? null : `demoauth${String(i + 1).padStart(4, '0')}`,
       source: 'relay' as const,
       created_at: new Date(dayStart + Math.floor(span * seed.at)).toISOString(),
