@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { AllowlistEntry } from '../../api/types'
 import { looksLikeStellarAddress } from '../../lib/stellarAddress'
 import { Card } from '../common/Card'
@@ -11,10 +11,21 @@ interface AllowlistManagerProps {
   onRemove: (destination: string) => Promise<void>
   saving: boolean
   error: string | null
+  /** Set by the "Approve this destination" shortcut on a blocked payment. */
+  suggestedDestination?: string
 }
 
-export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error }: AllowlistManagerProps) {
-  const [destination, setDestination] = useState('')
+export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error, suggestedDestination }: AllowlistManagerProps) {
+  const [destination, setDestination] = useState(suggestedDestination ?? '')
+  const labelRef = useRef<HTMLInputElement>(null)
+  const suggestionAlreadyListed = suggestedDestination !== undefined && allowlist.some((entry) => entry.destination === suggestedDestination)
+
+  // The address is filled in; the label is the one thing the owner has to
+  // add, so focus it. Only on arrival from the shortcut, not on later renders.
+  const focusLabelOnArrival = useRef(suggestedDestination !== undefined && !suggestionAlreadyListed)
+  useEffect(() => {
+    if (focusLabelOnArrival.current) labelRef.current?.focus()
+  }, [])
   const [category, setCategory] = useState('')
   const [confirmAdd, setConfirmAdd] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
@@ -49,8 +60,16 @@ export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error }: 
         ))}
       </ul>
 
+      {suggestedDestination && (
+        <p role="status" className="mb-3 rounded-md bg-accent-soft px-3 py-2 text-sm text-ink">
+          {suggestionAlreadyListed
+            ? 'That destination is already approved, so payments to it are no longer blocked for this reason.'
+            : "The blocked payment's address is filled in below. Give it a label, then approve it; nothing changes until you sign."}
+        </p>
+      )}
       <div className="space-y-2">
         <input
+          ref={labelRef}
           aria-label="Destination label"
           placeholder="Label, e.g. OpenAI API"
           value={category}

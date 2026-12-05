@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { buildAddAllowlistEntryTx, buildKillSwitchTx, buildRemoveAllowlistEntryTx, buildSetDailyCapTx, buildSetPerCallMaxTx } from '../api/policy'
 import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
@@ -8,12 +10,21 @@ import { PolicyUnavailableNotice } from '../components/policy/PolicyUnavailableN
 import { useWallet } from '../context/walletState'
 import { usePolicyState } from '../hooks/usePolicy'
 import { useSignAndSubmitPolicyTx } from '../hooks/usePolicyMutation'
+import { dailyCapNeeded, parsePolicyFix } from '../lib/blockedFix'
 import { describeError } from '../lib/userMessage'
 
 export function PolicyPage() {
   const policy = usePolicyState()
   const { address } = useWallet()
   const mutation = useSignAndSubmitPolicyTx()
+
+  // A blocked-payment shortcut (see lib/blockedFix.ts) arrives as ?fix=...
+  // Read it once, then drop it from the URL so a reload doesn't reopen it.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [fix] = useState(() => parsePolicyFix(searchParams))
+  useEffect(() => {
+    if (searchParams.has('fix')) setSearchParams({}, { replace: true })
+  }, [searchParams, setSearchParams])
 
   if (policy.isLoading) return <LoadingState label="Loading policy…" />
   if (policy.isError) return <ErrorState message={describeError(policy.error)} onRetry={() => policy.refetch()} />
@@ -33,6 +44,14 @@ export function PolicyPage() {
         helpText="The most the agent can spend in a UTC day, across all destinations."
         currentSmallestUnit={state.daily_cap}
         token={state.token}
+        suggestion={
+          fix?.kind === 'daily-cap'
+            ? {
+                smallestUnit: dailyCapNeeded(state.spent_today, fix.amount),
+                reason: "A payment was blocked because it would have gone over today's cap. This is today's spend so far plus that payment.",
+              }
+            : undefined
+        }
         saving={mutation.isPending}
         saveError={errorMessage}
         onSave={async (value) => {
@@ -45,6 +64,11 @@ export function PolicyPage() {
         helpText="The most the agent can spend in a single payment."
         currentSmallestUnit={state.per_call_max}
         token={state.token}
+        suggestion={
+          fix?.kind === 'per-call-max'
+            ? { smallestUnit: fix.amount, reason: "A payment was blocked because it was larger than the per-call max. This is that payment's amount." }
+            : undefined
+        }
         saving={mutation.isPending}
         saveError={errorMessage}
         onSave={async (value) => {
@@ -54,6 +78,7 @@ export function PolicyPage() {
 
       <AllowlistManager
         allowlist={state.allowlist}
+        suggestedDestination={fix?.kind === 'allowlist' ? fix.destination : undefined}
         saving={mutation.isPending}
         error={errorMessage}
         onAdd={async (destination, category) => {
@@ -66,6 +91,7 @@ export function PolicyPage() {
 
       <KillSwitchToggle
         active={state.kill_switch_active}
+        reviewRequested={fix?.kind === 'kill-switch'}
         saving={mutation.isPending}
         error={errorMessage}
         onToggle={async (next) => {

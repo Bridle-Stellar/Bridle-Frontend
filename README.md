@@ -37,10 +37,17 @@ Bridle is three repos:
   emergency-stop state) instead of a blank dashboard.
 - **Overview** — the three things an owner checks first: how much has
   been spent today vs. the daily cap, whether the emergency stop is on or
-  a payment was just blocked, and a compact recent-activity feed.
+  a payment was just blocked, and a compact recent-activity feed. It also
+  splits today's approved spend by agent, against the cap they share.
+  Bridle Backend has no per-agent totals, so the dashboard adds up one
+  page of today's approved payments (its 200-row maximum); when there are
+  more, the card says its totals may be low.
 - **Transactions** — the full paginated history with filters (status,
   destination, date range), a spend-over-time chart, and rejection
-  reasons written in plain language.
+  reasons written in plain language. A payment blocked by a limit, the
+  allowlist or the emergency stop has a shortcut ("Raise per-call max →")
+  that opens the Policy screen with the change filled in. It still shows
+  old → new and waits for the owner to sign; a shortcut never signs.
 - **Policy** — edit the daily cap, per-call max, and the destination
   allowlist, and toggle the emergency stop. Every change shows old → new
   before it asks for a signature.

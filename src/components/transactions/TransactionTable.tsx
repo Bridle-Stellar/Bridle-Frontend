@@ -1,6 +1,7 @@
 import type { TransactionPage } from '../../api/types'
 import { formatTimestamp, shortenAddress } from '../../lib/format'
 import { describeRejection } from '../../lib/rejectionReasons'
+import { FixShortcutLink } from '../common/FixShortcutLink'
 import { MoneyAmount } from '../common/MoneyAmount'
 import { StatusPill } from '../common/StatusPill'
 
@@ -31,7 +32,16 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
                   <MoneyAmount amount={tx.amount} token={tx.token} />
                 </td>
                 <td className="px-4 py-2.5 font-mono text-xs text-ink-muted">{shortenAddress(tx.destination, 6, 6)}</td>
-                <td className="px-4 py-2.5 text-ink-muted">{tx.status === 'rejected' ? describeRejection(tx.rejection_reason) : '—'}</td>
+                <td className="px-4 py-2.5 text-ink-muted">
+                  {tx.status === 'rejected' ? (
+                    <>
+                      {describeRejection(tx.rejection_reason)}
+                      <FixShortcutLink transaction={tx} className="mt-1 block text-xs" />
+                    </>
+                  ) : (
+                    '—'
+                  )}
+                </td>
                 <td className="px-4 py-2.5 whitespace-nowrap text-ink-muted">{formatTimestamp(tx.created_at)}</td>
               </tr>
             ))}

@@ -6,6 +6,13 @@ import { MoneyAmount } from '../common/MoneyAmount'
 import { formatMoney, isValidAmountInput, toDisplayAmount, toSmallestUnit } from '../../lib/decimal'
 import { isKnownToken, symbolFor } from '../../lib/tokens'
 
+/** A value proposed by a blocked-payment shortcut. Smallest units. */
+export interface LimitSuggestion {
+  smallestUnit: string
+  /** Why this value: shown in the card and the confirm step. */
+  reason: string
+}
+
 interface AmountLimitCardProps {
   title: string
   helpText: string
@@ -14,6 +21,7 @@ interface AmountLimitCardProps {
   onSave: (newSmallestUnit: string) => Promise<void>
   saving: boolean
   saveError: string | null
+  suggestion?: LimitSuggestion
 }
 
 /** Shared by the daily cap and per-call max forms — same shape, different contract call. */
@@ -43,10 +51,13 @@ function UnverifiedLimitCard({ title, helpText, currentSmallestUnit, token }: Am
   )
 }
 
-function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, onSave, saving, saveError }: AmountLimitCardProps) {
+function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, onSave, saving, saveError, suggestion }: AmountLimitCardProps) {
   const currentDisplay = toDisplayAmount(currentSmallestUnit, token)
-  const [draft, setDraft] = useState(currentDisplay)
-  const [confirmOpen, setConfirmOpen] = useState(false)
+  // A shortcut only proposes a raise. If the limit is already high enough
+  // (the owner changed it since the payment was blocked), say so instead.
+  const suggestionNeeded = suggestion !== undefined && BigInt(suggestion.smallestUnit) > BigInt(currentSmallestUnit)
+  const [draft, setDraft] = useState(() => (suggestionNeeded ? toDisplayAmount(suggestion.smallestUnit, token) : currentDisplay))
+  const [confirmOpen, setConfirmOpen] = useState(suggestionNeeded)
 
   const valid = isValidAmountInput(draft, token)
   let newSmallestUnit: string | null = null
@@ -66,6 +77,13 @@ function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, 
       <p className="mb-3 text-sm text-ink-muted">
         Current: <span className="font-medium text-ink">{formatMoney(currentSmallestUnit, token)}</span>
       </p>
+      {suggestion && (
+        <p role="status" className="mb-3 rounded-md bg-accent-soft px-3 py-2 text-sm text-ink">
+          {suggestionNeeded
+            ? `${suggestion.reason} The new value is filled in below; nothing changes until you sign.`
+            : `The ${title.toLowerCase()} is already ${formatMoney(currentSmallestUnit, token)}, which is enough for that payment now. Nothing to change.`}
+        </p>
+      )}
       <div className="flex gap-2">
         <input
           type="text"
@@ -108,6 +126,7 @@ function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, 
           }
         }}
       >
+        {suggestion && suggestionNeeded && <p className="mb-3 text-sm text-ink-muted">{suggestion.reason}</p>}
         <DiffRow label={title} from={formatMoney(currentSmallestUnit, token)} to={formatMoney(newSmallestUnit ?? currentSmallestUnit, token)} />
       </ConfirmDialog>
     </Card>

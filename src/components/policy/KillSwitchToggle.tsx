@@ -7,6 +7,8 @@ interface KillSwitchToggleProps {
   onToggle: (next: boolean) => Promise<void>
   saving: boolean
   error: string | null
+  /** Set by the "Review emergency stop" shortcut: opens the resume step if spending is halted. */
+  reviewRequested?: boolean
 }
 
 /**
@@ -14,8 +16,8 @@ interface KillSwitchToggleProps {
  * accidental tap during normal use would be a self-inflicted outage) and
  * never more than one (an actual emergency needs this reachable fast).
  */
-export function KillSwitchToggle({ active, onToggle, saving, error }: KillSwitchToggleProps) {
-  const [confirmOpen, setConfirmOpen] = useState(false)
+export function KillSwitchToggle({ active, onToggle, saving, error, reviewRequested = false }: KillSwitchToggleProps) {
+  const [confirmOpen, setConfirmOpen] = useState(reviewRequested && active)
   const next = !active
 
   return (
@@ -34,6 +36,11 @@ export function KillSwitchToggle({ active, onToggle, saving, error }: KillSwitch
           {active ? 'Resume spending' : 'Stop all spending'}
         </button>
       </div>
+      {reviewRequested && !active && (
+        <p role="status" className="mt-3 rounded-md bg-accent-soft px-3 py-2 text-sm text-ink">
+          The emergency stop has already been turned off, so payments are no longer blocked by it.
+        </p>
+      )}
 
       <ConfirmDialog
         open={confirmOpen}
