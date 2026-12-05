@@ -72,6 +72,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
       await scan(page, testInfo, 'settings')
 
+      // Both in-app alerts on screen: the emergency stop just changed, and
+      // a 50% spend threshold is below the demo's 55% spent.
+      await page.getByRole('combobox', { name: "Warn me when today's spend reaches" }).selectOption('50')
+      await expect(page.getByText("55% of today's daily cap is used")).toBeVisible()
+      await expect(page.getByText('The emergency stop was turned on')).toBeVisible()
+      await scan(page, testInfo, 'alerts')
+
       // A full page load resets the demo session, so reconnect on the onboarding URL.
       await page.goto('/onboarding')
       await page.getByRole('button', { name: 'Open demo dashboard' }).click()

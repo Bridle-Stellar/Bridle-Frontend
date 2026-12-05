@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom'
 import { useWallet } from '../../context/walletState'
 import { DEMO_MODE } from '../../demo/demoMode'
 import { shortenAddress } from '../../lib/format'
+import { AlertBanners } from './AlertBanners'
 import { NetworkChip } from './NetworkChip'
 import { WalletNotices } from './WalletNotices'
 
@@ -51,6 +52,7 @@ export function AppShell() {
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
         <WalletNotices />
+        <AlertBanners />
         <Outlet />
       </main>
     </div>

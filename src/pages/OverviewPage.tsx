@@ -1,14 +1,17 @@
 import { Link } from 'react-router-dom'
+import { AgentSpendCard } from '../components/overview/AgentSpendCard'
 import { KillSwitchBanner } from '../components/overview/KillSwitchBanner'
 import { LastRejectionCard } from '../components/overview/LastRejectionCard'
 import { RecentActivityList } from '../components/overview/RecentActivityList'
 import { SpendProgressCard } from '../components/overview/SpendProgressCard'
 import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
+import { useAgentSpendToday } from '../hooks/useAgentSpendToday'
 import { useLastRejection } from '../hooks/useLastRejection'
 import { usePolicyState } from '../hooks/usePolicy'
 import { useSpendSummary } from '../hooks/useSpendSummary'
 import { useRecentTransactions } from '../hooks/useTransactions'
+import { spendByAgent } from '../lib/agentSpend'
 import { describeError } from '../lib/userMessage'
 
 export function OverviewPage() {
@@ -16,6 +19,7 @@ export function OverviewPage() {
   const recent = useRecentTransactions()
   const lastRejection = useLastRejection()
   const policy = usePolicyState()
+  const agentSpend = useAgentSpendToday()
 
   if (summary.isLoading) return <LoadingState label="Loading overview…" />
   if (summary.isError || !summary.data) {
@@ -46,6 +50,22 @@ export function OverviewPage() {
         <SpendProgressCard summary={summary.data} />
         {lastRejection.isLoading ? <LoadingState label="Checking for blocked payments…" /> : <LastRejectionCard transaction={lastRejection.data} />}
       </div>
+
+      {policy.data?.available &&
+        (agentSpend.isLoading ? (
+          <LoadingState label="Adding up spend by agent…" />
+        ) : agentSpend.isError ? (
+          <ErrorState message={describeError(agentSpend.error)} onRetry={() => agentSpend.refetch()} />
+        ) : (
+          <AgentSpendCard
+            rows={spendByAgent(agentSpend.transactions, policy.data.data.agents)}
+            token={summary.data.token}
+            cap={summary.data.cap}
+            truncated={agentSpend.truncated}
+            countedPayments={agentSpend.transactions.length}
+            totalPayments={agentSpend.totalApprovedToday}
+          />
+        ))}
 
       {recent.isLoading ? (
         <LoadingState label="Loading recent activity…" />

@@ -8,10 +8,11 @@ import { queryKeys } from '../api/queryKeys'
  * /policy — see src/api/policy.ts and src/api/types.ts for why the result
  * carries `available: false` instead of throwing when it 404s.
  */
-export function usePolicyState() {
+export function usePolicyState({ refetchInterval }: { refetchInterval?: number } = {}) {
   return useQuery({
     queryKey: queryKeys.policy,
     queryFn: getPolicyState,
     staleTime: 10_000,
+    refetchInterval,
   })
 }

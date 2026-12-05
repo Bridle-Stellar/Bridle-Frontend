@@ -5,7 +5,7 @@ import { policy, summary, tx } from '../test/fixtures'
 import { renderWithProviders } from '../test/renderWithProviders'
 import { OverviewPage } from './OverviewPage'
 
-function happyRoutes(overrides: Record<string, () => Response> = {}) {
+function happyRoutes(overrides: Record<string, (url: URL) => Response> = {}) {
   return {
     '/transactions/summary': () => json(summary()),
     '/transactions': (url: URL) =>
@@ -23,7 +23,7 @@ describe('OverviewPage', () => {
     renderWithProviders(<OverviewPage />)
     expect(screen.getByText('Loading overview…')).toBeInTheDocument()
     expect(await screen.findByText('55 XLM')).toBeInTheDocument()
-    expect(screen.getByText(/of/)).toHaveTextContent('of 100 XLM daily cap')
+    expect(screen.getByText(/daily cap$/)).toHaveTextContent('of 100 XLM daily cap')
     expect(screen.getByRole('progressbar', { name: 'Share of daily cap spent' })).toHaveAttribute('aria-valuenow', '55')
   })
 
@@ -73,5 +73,51 @@ describe('OverviewPage backend errors (Bridle Backend v0.2 auth and rate limits)
     renderWithProviders(<OverviewPage />)
     expect(await screen.findByText('Bridle Backend is receiving too many requests right now. Wait 30 seconds, then try again.')).toBeInTheDocument()
     expect(spy.mock.calls.filter(([u]) => String(u).includes('/transactions/summary'))).toHaveLength(1)
+  })
+})
+
+describe('OverviewPage: blocked-payment shortcut and spend by agent', () => {
+  it('links the most recent blocked payment to the policy change that would fix it', async () => {
+    mockBackend(happyRoutes())
+    renderWithProviders(<OverviewPage />)
+    const link = await screen.findByRole('link', { name: 'Raise daily cap →' })
+    expect(link).toHaveAttribute('href', '/policy?fix=daily-cap&amount=125000000')
+  })
+
+  it("shows each agent's approved spend today against the shared cap, asking only for today's approved payments", async () => {
+    const fetchSpy = mockBackend(
+      happyRoutes({
+        '/transactions': (url: URL) =>
+          url.searchParams.get('status') === 'approved'
+            ? json({ items: [tx({ amount: 300_000_000 }), tx({ id: 'tx-2', amount: 100_000_000 })], total: 2, limit: 200, offset: 0 })
+            : json({ items: [], total: 0, limit: 8, offset: 0 }),
+      }),
+    )
+    renderWithProviders(<OverviewPage />)
+    const card = (await screen.findByRole('heading', { name: 'Spent today, by agent' })).closest('section')!
+    expect(card).toHaveTextContent('GBIKNG…NNPUIX')
+    expect(card).toHaveTextContent('2 payments')
+    expect(card).toHaveTextContent('40 XLM')
+    expect(card).toHaveTextContent('40% of cap')
+    expect(card).not.toHaveTextContent('may be low')
+
+    const agentQuery = fetchSpy.mock.calls
+      .map(([input]) => new URL(String(input)))
+      .find((url) => url.pathname === '/transactions' && url.searchParams.get('status') === 'approved')!
+    expect(agentQuery.searchParams.get('limit')).toBe('200')
+    expect(agentQuery.searchParams.get('start_date')).toMatch(/T00:00:00\.000Z$/)
+  })
+
+  it('says the totals may be low when today has more approved payments than one page holds', async () => {
+    mockBackend(
+      happyRoutes({
+        '/transactions': (url: URL) =>
+          url.searchParams.get('status') === 'approved'
+            ? json({ items: [tx()], total: 250, limit: 200, offset: 0 })
+            : json({ items: [], total: 0, limit: 8, offset: 0 }),
+      }),
+    )
+    renderWithProviders(<OverviewPage />)
+    expect(await screen.findByText(/Counted from the 1 most recent of 250 approved payments today, so these totals may be low/)).toBeInTheDocument()
   })
 })

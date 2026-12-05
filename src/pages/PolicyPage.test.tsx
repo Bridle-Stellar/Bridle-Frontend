@@ -29,3 +29,74 @@ describe('PolicyPage', () => {
     expect(await screen.findByText("Can't reach Bridle right now")).toBeInTheDocument()
   })
 })
+
+describe('PolicyPage: shortcuts from a blocked payment', () => {
+  const DEST_B = 'GCXYNOH5B62Y4LBWCMWZKFJN62NGAIUHMEQTSOKVBR6OTU3GFL7SHJJ7'
+
+  function trackWrites() {
+    const writes: string[] = []
+    mockBackend({
+      '/policy': () => json(policy()),
+      'POST /policy/daily-cap': (url) => {
+        writes.push(url.pathname)
+        return json({})
+      },
+      'POST /policy/per-call-max': (url) => {
+        writes.push(url.pathname)
+        return json({})
+      },
+    })
+    return writes
+  }
+
+  it('opens the per-call max confirm step filled in with the blocked amount, and signs nothing on its own', async () => {
+    const writes = trackWrites()
+    renderWithProviders(<PolicyPage />, { route: '/policy?fix=per-call-max&amount=300000000' })
+    const dialog = await screen.findByRole('dialog', { name: 'Update per-call max?' })
+    expect(dialog).toHaveTextContent('25 XLM')
+    expect(dialog).toHaveTextContent('30 XLM')
+    expect(dialog).toHaveTextContent('larger than the per-call max')
+    // Focus starts on Cancel, so Enter can't sign by accident.
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+    expect(writes).toEqual([])
+  })
+
+  it("proposes today's spend plus the blocked payment as the new daily cap", async () => {
+    trackWrites()
+    // 55 XLM spent today + 60 XLM blocked payment = 115 XLM, over the 100 XLM cap.
+    renderWithProviders(<PolicyPage />, { route: '/policy?fix=daily-cap&amount=600000000' })
+    const dialog = await screen.findByRole('dialog', { name: 'Update daily cap?' })
+    expect(dialog).toHaveTextContent('115 XLM')
+    expect(screen.getByRole('textbox', { name: 'Daily cap' })).toHaveValue('115')
+  })
+
+  it('says so instead of opening a dialog when the limit is already high enough', async () => {
+    trackWrites()
+    // 55 + 30 = 85 XLM fits under the current 100 XLM cap.
+    renderWithProviders(<PolicyPage />, { route: '/policy?fix=daily-cap&amount=300000000' })
+    expect(await screen.findByText(/already 100 XLM, which is enough for that payment now/)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('fills in the blocked destination and puts focus on its label', async () => {
+    trackWrites()
+    renderWithProviders(<PolicyPage />, { route: `/policy?fix=allowlist&destination=${DEST_B}` })
+    expect(await screen.findByRole('textbox', { name: 'Destination Stellar address' })).toHaveValue(DEST_B)
+    expect(screen.getByRole('textbox', { name: 'Destination label' })).toHaveFocus()
+    expect(screen.getByText(/Give it a label, then approve it/)).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('opens the resume step when the emergency stop is still on', async () => {
+    mockBackend({ '/policy': () => json(policy({ kill_switch_active: true })) })
+    renderWithProviders(<PolicyPage />, { route: '/policy?fix=kill-switch' })
+    expect(await screen.findByRole('dialog', { name: 'Resume spending?' })).toBeInTheDocument()
+  })
+
+  it('ignores a malformed shortcut', async () => {
+    trackWrites()
+    renderWithProviders(<PolicyPage />, { route: '/policy?fix=per-call-max&amount=lots' })
+    expect(await screen.findByRole('textbox', { name: 'Per-call max' })).toHaveValue('25')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
