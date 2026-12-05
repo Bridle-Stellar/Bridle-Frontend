@@ -114,3 +114,21 @@ export async function signXdr(xdr: string, opts: { networkPassphrase: string; ad
   }
   return res.signedTxXdr
 }
+
+/**
+ * Freighter's *current* account and network, read right before signing —
+ * the user can switch either in the extension at any time, and the
+ * session's copy may be stale. Returns null in demo builds (no wallet).
+ * An empty address means Freighter is locked or this site lost access.
+ */
+export async function readLiveWallet(): Promise<{ address: string; networkPassphrase: string } | null> {
+  if (DEMO_MODE) return null
+  const testWallet = testWalletOverride()
+  if (testWallet) return { address: testWallet.address, networkPassphrase: testWallet.networkPassphrase }
+
+  const addr = await freighterGetAddress()
+  if (addr.error) throw new FreighterError(addr.error.message ?? 'Could not read the account from Freighter.', addr.error.code)
+  const net = await freighterGetNetwork()
+  if (net.error) throw new FreighterError(net.error.message ?? 'Could not read the network from Freighter.', net.error.code)
+  return { address: addr.address ?? '', networkPassphrase: net.networkPassphrase }
+}

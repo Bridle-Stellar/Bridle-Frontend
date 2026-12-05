@@ -1,5 +1,6 @@
-import { useWallet } from '../../context/WalletContext'
+import { useWallet } from '../../context/walletState'
 import { DEMO_MODE } from '../../demo/demoMode'
+import { NetworkChip } from '../layout/NetworkChip'
 
 export function ConnectWallet() {
   const { status, error, connect } = useWallet()
@@ -7,6 +8,9 @@ export function ConnectWallet() {
   return (
     <div className="mx-auto mt-24 max-w-sm text-center">
       <h1 className="text-xl font-semibold text-ink">Bridle</h1>
+      <p className="mt-2">
+        <NetworkChip />
+      </p>
       <p className="mt-2 text-sm text-ink-muted">
         Parental controls for your AI agent's wallet. Connect your Stellar wallet to set up or manage its spending
         guardrails.

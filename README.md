@@ -78,6 +78,20 @@ must match Bridle Backend's `SOROBAN_RPC_URL` / `NETWORK_PASSPHRASE` — a
 mismatch shows a "wrong network" warning instead of silently signing a
 transaction for the wrong chain.
 
+### Network safety
+
+The dashboard signs for exactly one network: the one named by
+`VITE_STELLAR_NETWORK_PASSPHRASE` (testnet by default).
+
+- The header always shows it as a **TESTNET** / **MAINNET** chip. MAINNET
+  is styled as a caution, because changes there affect real funds.
+- Every confirm step before a signature says which network it signs on.
+- If Freighter is on any other network, the chip turns red and names both
+  networks, and signing is blocked with a plain explanation.
+- The check runs again right before Freighter signs, against Freighter's
+  *live* network (it can change mid-session) and against the network
+  Bridle Backend built the transaction for (`src/lib/policyTx.ts`).
+
 ### Demo mode
 
 ```bash

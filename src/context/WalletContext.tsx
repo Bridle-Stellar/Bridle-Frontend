@@ -1,28 +1,7 @@
 import type { ReactNode } from 'react'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { connectWallet, FreighterNotInstalledError, getConnectedWallet } from '../lib/freighter'
-
-export type WalletStatus = 'checking' | 'disconnected' | 'connecting' | 'connected' | 'not-installed'
-
-export interface WalletContextValue {
-  status: WalletStatus
-  address: string | null
-  network: string | null
-  networkPassphrase: string | null
-  error: string | null
-  /** True once the app's own connection attempt is done, so a first-load flash of "disconnected" can be avoided if desired. */
-  connect: () => Promise<void>
-  disconnect: () => void
-}
-
-export const WalletContext = createContext<WalletContextValue | null>(null)
-
-const EXPECTED_NETWORK_PASSPHRASE =
-  import.meta.env.VITE_STELLAR_NETWORK_PASSPHRASE ?? 'Test SDF Network ; September 2015'
-
-export function isExpectedNetwork(networkPassphrase: string | null): boolean {
-  return networkPassphrase === EXPECTED_NETWORK_PASSPHRASE
-}
+import { WalletContext, type WalletContextValue, type WalletStatus } from './walletState'
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<WalletStatus>('checking')
@@ -90,8 +69,3 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>
 }
 
-export function useWallet(): WalletContextValue {
-  const ctx = useContext(WalletContext)
-  if (!ctx) throw new Error('useWallet must be used within a WalletProvider')
-  return ctx
-}

@@ -106,3 +106,15 @@ describe('OnboardingWizard', () => {
     expect(screen.getByRole('button', { name: 'Sign & set up policy' })).toBeEnabled()
   })
 })
+
+describe('OnboardingWizard on the wrong network', () => {
+  it('names the network and refuses to sign while Freighter is elsewhere', async () => {
+    const user = userEvent.setup()
+    const { connectedWallet } = await import('../../test/renderWithProviders')
+    renderWithProviders(<OnboardingWizard />, { wallet: connectedWallet({ networkPassphrase: 'Public Global Stellar Network ; September 2015' }) })
+    await fillValidForm(user)
+    expect(screen.getByText('Signs on network')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Freighter is set to MAINNET')
+    expect(screen.getByRole('button', { name: 'Sign & set up policy' })).toBeDisabled()
+  })
+})

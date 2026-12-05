@@ -1,5 +1,7 @@
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
 import { useEffect, useId, useRef } from 'react'
+import { useOptionalWallet } from '../../context/walletState'
+import { EXPECTED_NETWORK_NAME, isExpectedNetwork, networkMismatchMessage } from '../../lib/network'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -48,6 +50,11 @@ function DialogPanel({
 }: ConfirmDialogProps) {
   const titleId = useId()
   const descriptionId = useId()
+  // Every confirm step in this app precedes an owner signature, so it names
+  // the network and refuses to continue if Freighter is on another one.
+  // (Outside a WalletProvider — isolated component tests — there is no wallet to check.)
+  const wallet = useOptionalWallet()
+  const networkMismatch = wallet !== null && !isExpectedNetwork(wallet.networkPassphrase)
   const panelRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
 
@@ -104,6 +111,17 @@ function DialogPanel({
           </p>
         )}
         {children && <div className="mt-4">{children}</div>}
+        {wallet && (
+          <p className="mt-4 flex items-center justify-between gap-3 rounded-md bg-paper-muted px-3 py-2 text-sm">
+            <span className="text-ink-muted">Signs on network</span>
+            <span className="font-semibold text-ink">{EXPECTED_NETWORK_NAME}</span>
+          </p>
+        )}
+        {networkMismatch && (
+          <p className="mt-4 rounded-md border border-blocked bg-blocked-soft px-3 py-2 text-sm text-ink" role="alert">
+            {networkMismatchMessage(wallet?.networkPassphrase)}
+          </p>
+        )}
         {errorMessage && (
           <p className="mt-4 rounded-md bg-blocked-soft px-3 py-2 text-sm text-blocked" role="alert">
             {errorMessage}
@@ -122,7 +140,7 @@ function DialogPanel({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={busy}
+            disabled={busy || networkMismatch}
             className={`rounded-md px-3 py-1.5 text-sm font-medium disabled:opacity-60 ${
               tone === 'danger' ? 'bg-blocked text-on-blocked hover:opacity-90' : 'bg-accent text-on-accent hover:bg-accent-hover'
             }`}

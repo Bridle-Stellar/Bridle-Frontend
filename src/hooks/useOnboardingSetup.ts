@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import { buildAddAllowlistEntryTx, buildKillSwitchTx, buildSetDailyCapTx, buildSetPerCallMaxTx } from '../api/policy'
 import { queryKeys } from '../api/queryKeys'
 import type { UnsignedTransactionEnvelope } from '../api/types'
-import { useWallet } from '../context/WalletContext'
+import { useWallet } from '../context/walletState'
 import { signAndSubmitPolicyTx } from '../lib/policyTx'
 
 export interface OnboardingInput {

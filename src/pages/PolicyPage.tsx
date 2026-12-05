@@ -5,7 +5,7 @@ import { AllowlistManager } from '../components/policy/AllowlistManager'
 import { AmountLimitCard } from '../components/policy/AmountLimitCard'
 import { KillSwitchToggle } from '../components/policy/KillSwitchToggle'
 import { PolicyUnavailableNotice } from '../components/policy/PolicyUnavailableNotice'
-import { useWallet } from '../context/WalletContext'
+import { useWallet } from '../context/walletState'
 import { usePolicyState } from '../hooks/usePolicy'
 import { useSignAndSubmitPolicyTx } from '../hooks/usePolicyMutation'
 

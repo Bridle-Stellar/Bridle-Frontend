@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { isAmountAtMost, isValidAmountInput, toSmallestUnit } from '../../lib/decimal'
+import { useWallet } from '../../context/walletState'
 import { useOnboardingSetup } from '../../hooks/useOnboardingSetup'
+import { EXPECTED_NETWORK_NAME, isExpectedNetwork, networkMismatchMessage } from '../../lib/network'
 import { looksLikeStellarAddress } from '../../lib/stellarAddress'
 import { Card } from '../common/Card'
 
@@ -10,6 +12,8 @@ const TOKEN = 'native' // Bridle Backend has no way to read a contract's token b
 export function OnboardingWizard() {
   const navigate = useNavigate()
   const { run, steps, running } = useOnboardingSetup()
+  const { networkPassphrase } = useWallet()
+  const networkMismatch = !isExpectedNetwork(networkPassphrase)
 
   const [dailyCap, setDailyCap] = useState('')
   const [perCallMax, setPerCallMax] = useState('')
@@ -24,7 +28,7 @@ export function OnboardingWizard() {
   const destinationValid = looksLikeStellarAddress(destination)
   const categoryValid = category.trim().length > 0
   const perCallNotOverCap = dailyCapValid && perCallMaxValid && isAmountAtMost(perCallMax, dailyCap)
-  const canSubmit = dailyCapValid && perCallMaxValid && perCallNotOverCap && destinationValid && categoryValid && !running
+  const canSubmit = dailyCapValid && perCallMaxValid && perCallNotOverCap && destinationValid && categoryValid && !running && !networkMismatch
 
   async function handleSubmit() {
     setSubmitError(null)
@@ -152,11 +156,21 @@ export function OnboardingWizard() {
 
       {submitError && <p className="mt-3 text-sm text-blocked">{submitError}</p>}
 
+      <p className="mt-6 flex items-center justify-between gap-3 rounded-md bg-paper-muted px-3 py-2 text-sm">
+        <span className="text-ink-muted">Signs on network</span>
+        <span className="font-semibold text-ink">{EXPECTED_NETWORK_NAME}</span>
+      </p>
+      {networkMismatch && (
+        <p className="mt-3 rounded-md border border-blocked bg-blocked-soft px-3 py-2 text-sm text-ink" role="alert">
+          {networkMismatchMessage(networkPassphrase)}
+        </p>
+      )}
+
       <button
         type="button"
         disabled={!canSubmit}
         onClick={handleSubmit}
-        className="mt-6 w-full rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40"
+        className="mt-4 w-full rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40"
       >
         {running ? 'Setting up…' : 'Sign & set up policy'}
       </button>

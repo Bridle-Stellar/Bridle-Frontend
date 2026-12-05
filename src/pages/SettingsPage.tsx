@@ -4,13 +4,14 @@ import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
 import { AgentManager } from '../components/policy/AgentManager'
 import { PolicyUnavailableNotice } from '../components/policy/PolicyUnavailableNotice'
-import { useWallet } from '../context/WalletContext'
+import { useWallet } from '../context/walletState'
+import { EXPECTED_NETWORK_NAME, isExpectedNetwork, networkName } from '../lib/network'
 import { usePolicyState } from '../hooks/usePolicy'
 import { useSignAndSubmitPolicyTx } from '../hooks/usePolicyMutation'
 
 export function SettingsPage() {
   const policy = usePolicyState()
-  const { address, network, disconnect } = useWallet()
+  const { address, networkPassphrase, disconnect } = useWallet()
   const mutation = useSignAndSubmitPolicyTx()
 
   const errorMessage = mutation.isError ? (mutation.error instanceof Error ? mutation.error.message : 'Something went wrong.') : null
@@ -29,7 +30,11 @@ export function SettingsPage() {
             Disconnect
           </button>
         </div>
-        <p className="mt-3 text-xs text-ink-muted">Network: {network ?? 'unknown'}. To switch networks, change it in the Freighter extension and reconnect.</p>
+        <p className="mt-3 text-xs text-ink-muted">
+          This dashboard signs on <strong className="text-ink">{EXPECTED_NETWORK_NAME}</strong>. Freighter is on{' '}
+          <strong className="text-ink">{networkName(networkPassphrase)}</strong>
+          {isExpectedNetwork(networkPassphrase) ? '.' : ', so signing is blocked. Switch networks in the Freighter extension.'}
+        </p>
         <p className="mt-1 text-xs text-ink-muted">
           Disconnecting only clears this app's session. To fully revoke Bridle's access, remove this site from Freighter's own connected-sites list.
         </p>

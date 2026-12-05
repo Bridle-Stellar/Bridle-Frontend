@@ -3,7 +3,7 @@ import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
-import { WalletContext, type WalletContextValue } from '../context/WalletContext'
+import { WalletContext, type WalletContextValue } from '../context/walletState'
 
 export const TEST_OWNER = 'GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ'
 export const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015'

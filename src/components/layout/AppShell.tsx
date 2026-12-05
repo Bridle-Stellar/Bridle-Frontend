@@ -1,7 +1,8 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { isExpectedNetwork, useWallet } from '../../context/WalletContext'
+import { useWallet } from '../../context/walletState'
 import { DEMO_MODE } from '../../demo/demoMode'
 import { shortenAddress } from '../../lib/format'
+import { NetworkChip } from './NetworkChip'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true },
@@ -11,8 +12,7 @@ const NAV_ITEMS = [
 ]
 
 export function AppShell() {
-  const { address, network, networkPassphrase, disconnect } = useWallet()
-  const networkMismatch = networkPassphrase !== null && !isExpectedNetwork(networkPassphrase)
+  const { address, networkPassphrase, disconnect } = useWallet()
 
   return (
     <div className="min-h-screen">
@@ -37,9 +37,7 @@ export function AppShell() {
           </div>
           {address && (
             <div className="flex items-center gap-3">
-              {networkMismatch && (
-                <span className="rounded-full bg-warning-soft px-2.5 py-1 text-xs font-medium text-warning">Wrong network: {network}</span>
-              )}
+              <NetworkChip walletPassphrase={networkPassphrase} />
               <span className="rounded-full bg-paper-muted px-2.5 py-1 font-mono text-xs text-ink-muted" title={address}>
                 {DEMO_MODE ? `Demo wallet ${shortenAddress(address)}` : shortenAddress(address)}
               </span>
