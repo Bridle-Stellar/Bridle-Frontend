@@ -2,6 +2,7 @@ import { buildAddAgentTx, buildRemoveAgentTx } from '../api/policy'
 import { Card } from '../components/common/Card'
 import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
+import { AlertSettingsCard } from '../components/settings/AlertSettingsCard'
 import { AgentManager } from '../components/policy/AgentManager'
 import { PolicyUnavailableNotice } from '../components/policy/PolicyUnavailableNotice'
 import { useWallet } from '../context/walletState'
@@ -40,6 +41,8 @@ export function SettingsPage() {
           Disconnecting only clears this app's session. To fully revoke Bridle's access, remove this site from Freighter's own connected-sites list.
         </p>
       </Card>
+
+      <AlertSettingsCard />
 
       {policy.isLoading ? (
         <LoadingState label="Loading agents…" />

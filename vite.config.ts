@@ -40,10 +40,10 @@ export default defineConfig(({ mode }) => {
         // lower them to make CI pass. Baseline on 2026-10-08 main: 29.4%
         // lines. See CONTRIBUTING.md, "Tests".
         thresholds: {
-          lines: 82,
-          statements: 79,
-          branches: 77,
-          functions: 71,
+          lines: 83,
+          statements: 81,
+          branches: 80,
+          functions: 74,
         },
       },
     },

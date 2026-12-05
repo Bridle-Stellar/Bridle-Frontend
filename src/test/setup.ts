@@ -6,4 +6,6 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
+  // Alert settings and dismissals live in localStorage; start each test clean.
+  localStorage.clear()
 })
