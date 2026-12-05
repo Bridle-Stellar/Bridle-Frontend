@@ -1,6 +1,6 @@
 import type { UnsignedTransactionEnvelope } from '../api/types'
 import { DEMO_MODE } from '../demo/demoMode'
-import { readLiveWallet, signXdr } from './freighter'
+import { AccountChangedError, readLiveWallet, signXdr, WalletLockedError } from './freighter'
 import { assertSigningNetwork, isExpectedNetwork, NetworkMismatchError } from './network'
 import { submitSignedXdr } from './submitTx'
 
@@ -27,6 +27,11 @@ export async function signAndSubmitPolicyTx(
   if (DEMO_MODE) return { hash: 'demo-not-submitted' }
 
   const live = await readLiveWallet()
+  if (live) {
+    // Freighter can be locked, or switched to another account, at any time.
+    if (live.address === '') throw new WalletLockedError()
+    if (live.address !== wallet.address) throw new AccountChangedError(wallet.address, live.address)
+  }
   assertSigningNetwork({ walletPassphrase: live?.networkPassphrase ?? wallet.networkPassphrase, envelopePassphrase: envelope.network_passphrase })
 
   const signedXdr = await signXdr(envelope.xdr, { networkPassphrase: envelope.network_passphrase, address: wallet.address })

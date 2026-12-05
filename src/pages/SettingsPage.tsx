@@ -8,13 +8,14 @@ import { useWallet } from '../context/walletState'
 import { EXPECTED_NETWORK_NAME, isExpectedNetwork, networkName } from '../lib/network'
 import { usePolicyState } from '../hooks/usePolicy'
 import { useSignAndSubmitPolicyTx } from '../hooks/usePolicyMutation'
+import { describeError } from '../lib/userMessage'
 
 export function SettingsPage() {
   const policy = usePolicyState()
   const { address, networkPassphrase, disconnect } = useWallet()
   const mutation = useSignAndSubmitPolicyTx()
 
-  const errorMessage = mutation.isError ? (mutation.error instanceof Error ? mutation.error.message : 'Something went wrong.') : null
+  const errorMessage = mutation.isError ? describeError(mutation.error) : null
 
   return (
     <div className="space-y-4">
@@ -43,7 +44,7 @@ export function SettingsPage() {
       {policy.isLoading ? (
         <LoadingState label="Loading agents…" />
       ) : policy.isError ? (
-        <ErrorState onRetry={() => policy.refetch()} />
+        <ErrorState message={describeError(policy.error)} onRetry={() => policy.refetch()} />
       ) : policy.data && !policy.data.available ? (
         <PolicyUnavailableNotice />
       ) : policy.data && address ? (

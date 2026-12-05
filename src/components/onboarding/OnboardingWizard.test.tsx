@@ -92,13 +92,16 @@ describe('OnboardingWizard', () => {
     signAndSubmit
       .mockImplementationOnce(async () => ({ hash: 'h1' }))
       .mockImplementationOnce(async () => {
-        throw new Error('You declined the request in Freighter.')
+        const { WalletDeclinedError } = await import('../../lib/freighter')
+        throw new WalletDeclinedError()
       })
     renderWithProviders(<OnboardingWizard />)
     await fillValidForm(user)
     await user.click(screen.getByRole('button', { name: 'Sign & set up policy' }))
 
-    await waitFor(() => expect(screen.getAllByText('You declined the request in Freighter.').length).toBeGreaterThan(0))
+    // The failed step and the summary both explain it in plain language.
+    await waitFor(() => expect(screen.getByText('You declined the request in Freighter. Nothing was changed.')).toBeInTheDocument())
+    expect(screen.getByText(/^Setup stopped at a failed step: You declined the request in Freighter./)).toBeInTheDocument()
     expect(screen.getByText('Done')).toBeInTheDocument()
     expect(screen.getByText('Waiting')).toBeInTheDocument()
     expect(signAndSubmit).toHaveBeenCalledTimes(2)

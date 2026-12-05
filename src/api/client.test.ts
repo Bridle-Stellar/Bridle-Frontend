@@ -42,3 +42,17 @@ describe('api client', () => {
     await expect(apiGet('/policy')).rejects.toBeInstanceOf(NetworkError)
   })
 })
+
+describe('Retry-After', () => {
+  it('is read from a 429 response', async () => {
+    mockBackend({ '/x': () => json({}, 429, { 'Retry-After': '7' }) })
+    const err = (await apiGet('/x').catch((e: unknown) => e)) as ApiError
+    expect(err.retryAfterSeconds).toBe(7)
+  })
+
+  it('is null when absent or not a number of seconds', async () => {
+    mockBackend({ '/x': () => json({}, 429, { 'Retry-After': 'Wed, 21 Oct 2026 07:28:00 GMT' }) })
+    const err = (await apiGet('/x').catch((e: unknown) => e)) as ApiError
+    expect(err.retryAfterSeconds).toBeNull()
+  })
+})

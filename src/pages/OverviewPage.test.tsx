@@ -59,3 +59,19 @@ describe('OverviewPage', () => {
     expect(await screen.findByRole('link', { name: 'Set up policy →' })).toHaveAttribute('href', '/onboarding')
   })
 })
+
+describe('OverviewPage backend errors (Bridle Backend v0.2 auth and rate limits)', () => {
+  it('explains a 401 without showing the raw status', async () => {
+    mockBackend({ '/transactions/summary': () => json({ detail: 'Not authenticated' }, 401) })
+    renderWithProviders(<OverviewPage />)
+    expect(await screen.findByText(/Disconnect and reconnect your wallet/)).toBeInTheDocument()
+    expect(screen.queryByText(/failed with 401/)).not.toBeInTheDocument()
+  })
+
+  it('explains a 429 with the Retry-After wait, and does not hammer the backend', async () => {
+    const spy = mockBackend({ '/transactions/summary': () => json({ detail: 'Too Many Requests' }, 429, { 'Retry-After': '30' }) })
+    renderWithProviders(<OverviewPage />)
+    expect(await screen.findByText('Bridle Backend is receiving too many requests right now. Wait 30 seconds, then try again.')).toBeInTheDocument()
+    expect(spy.mock.calls.filter(([u]) => String(u).includes('/transactions/summary'))).toHaveLength(1)
+  })
+})

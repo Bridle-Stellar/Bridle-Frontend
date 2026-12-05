@@ -4,7 +4,7 @@ import { NetworkMismatchError } from './network'
 import { signAndSubmitPolicyTx } from './policyTx'
 
 const freighter = vi.hoisted(() => ({ readLiveWallet: vi.fn(), signXdr: vi.fn() }))
-vi.mock('./freighter', () => freighter)
+vi.mock('./freighter', async (importOriginal) => ({ ...(await importOriginal<typeof import('./freighter')>()), ...freighter }))
 const submit = vi.hoisted(() => ({ submitSignedXdr: vi.fn() }))
 vi.mock('./submitTx', () => submit)
 
@@ -43,5 +43,27 @@ describe('signAndSubmitPolicyTx', () => {
     await expect(signAndSubmitPolicyTx(vi.fn().mockResolvedValue(envelope(Networks.PUBLIC)), wallet)).rejects.toBeInstanceOf(NetworkMismatchError)
     expect(freighter.signXdr).not.toHaveBeenCalled()
     expect(submit.submitSignedXdr).not.toHaveBeenCalled()
+  })
+})
+
+describe('signAndSubmitPolicyTx wallet state', () => {
+  beforeEach(() => {
+    freighter.signXdr.mockResolvedValue('SIGNED')
+    submit.submitSignedXdr.mockResolvedValue({ hash: 'abc' })
+  })
+
+  it('refuses to sign while Freighter is locked', async () => {
+    const { WalletLockedError } = await vi.importActual<typeof import('./freighter')>('./freighter')
+    freighter.readLiveWallet.mockResolvedValue({ address: '', networkPassphrase: Networks.TESTNET })
+    const err = await signAndSubmitPolicyTx(vi.fn().mockResolvedValue(envelope()), wallet).catch((e: unknown) => e)
+    expect((err as Error).name).toBe(new WalletLockedError().name)
+    expect(freighter.signXdr).not.toHaveBeenCalled()
+  })
+
+  it('refuses to sign if Freighter switched to another account mid-session', async () => {
+    freighter.readLiveWallet.mockResolvedValue({ address: 'GBIKNGCKV37DYFTXGEPCNWEKBYH5ZWYA5K2WB62BJGR4M5YKSENNPUIX', networkPassphrase: Networks.TESTNET })
+    const err = await signAndSubmitPolicyTx(vi.fn().mockResolvedValue(envelope()), wallet).catch((e: unknown) => e)
+    expect((err as Error).name).toBe('AccountChangedError')
+    expect(freighter.signXdr).not.toHaveBeenCalled()
   })
 })

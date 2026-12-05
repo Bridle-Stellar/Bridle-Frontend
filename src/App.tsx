@@ -7,6 +7,7 @@ import { DemoBanner } from './components/layout/DemoBanner'
 import { WalletProvider } from './context/WalletContext'
 import { useWallet } from './context/walletState'
 import { DEMO_MODE } from './demo/demoMode'
+import { isRetryable } from './lib/userMessage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { PolicyPage } from './pages/PolicyPage'
@@ -20,7 +21,9 @@ const ROUTER_BASENAME = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 1,
+      // One retry for transient failures (backend unreachable, 5xx). Never
+      // for 4xx: retrying a 401 or 429 only repeats the problem.
+      retry: (failureCount, error) => failureCount < 1 && isRetryable(error),
     },
   },
 })

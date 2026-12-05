@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { isAmountAtMost, isValidAmountInput, toSmallestUnit } from '../../lib/decimal'
 import { useWallet } from '../../context/walletState'
 import { useOnboardingSetup } from '../../hooks/useOnboardingSetup'
+import { describeError } from '../../lib/userMessage'
 import { EXPECTED_NETWORK_NAME, isExpectedNetwork, networkMismatchMessage } from '../../lib/network'
 import { looksLikeStellarAddress } from '../../lib/stellarAddress'
 import { Card } from '../common/Card'
@@ -42,7 +43,7 @@ export function OnboardingWizard() {
       })
       setDone(true)
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Setup did not finish. Fix the failed step and try again.')
+      setSubmitError(`Setup stopped at a failed step: ${describeError(err)} Steps marked Done are already saved on-chain.`)
     }
   }
 

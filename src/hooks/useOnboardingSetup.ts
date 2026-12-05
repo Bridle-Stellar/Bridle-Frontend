@@ -5,6 +5,7 @@ import { queryKeys } from '../api/queryKeys'
 import type { UnsignedTransactionEnvelope } from '../api/types'
 import { useWallet } from '../context/walletState'
 import { signAndSubmitPolicyTx } from '../lib/policyTx'
+import { describeError } from '../lib/userMessage'
 
 export interface OnboardingInput {
   dailyCapSmallestUnit: string
@@ -89,7 +90,7 @@ export function useOnboardingSetup() {
           await signAndSubmitPolicyTx(step.build, wallet)
           setSteps((prev) => prev.map((s) => (s.key === step.key ? { ...s, status: 'done' } : s)))
         } catch (err) {
-          const message = err instanceof Error ? err.message : 'Something went wrong.'
+          const message = describeError(err)
           setSteps((prev) => prev.map((s) => (s.key === step.key ? { ...s, status: 'error', error: message } : s)))
           setRunning(false)
           throw err

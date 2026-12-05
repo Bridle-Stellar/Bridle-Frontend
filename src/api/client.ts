@@ -12,12 +12,15 @@ const BASE_URL = (import.meta.env.VITE_BRIDLE_API_URL ?? 'http://localhost:8000'
 export class ApiError extends Error {
   status: number
   body: unknown
+  /** Seconds from a Retry-After header (sent with 429 by Bridle Backend v0.2+), when present and numeric. */
+  retryAfterSeconds: number | null
 
-  constructor(status: number, message: string, body?: unknown) {
+  constructor(status: number, message: string, body?: unknown, retryAfterSeconds: number | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.body = body
+    this.retryAfterSeconds = retryAfterSeconds
   }
 }
 
@@ -72,7 +75,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
       // Non-JSON error body (e.g. a proxy's HTML error page) — leave undefined.
     }
-    throw new ApiError(res.status, `Bridle Backend request to ${path} failed with ${res.status}`, body)
+    const retryAfter = Number(res.headers.get('Retry-After'))
+    throw new ApiError(
+      res.status,
+      `Bridle Backend request to ${path} failed with ${res.status}`,
+      body,
+      Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : null,
+    )
   }
 
   if (res.status === 204) return undefined as T

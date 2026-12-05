@@ -6,6 +6,7 @@ import { TransactionFilters, type FilterState } from '../components/transactions
 import { TransactionTable } from '../components/transactions/TransactionTable'
 import { useStats } from '../hooks/useStats'
 import { useTransactions } from '../hooks/useTransactions'
+import { describeError } from '../lib/userMessage'
 
 const PAGE_SIZE = 20
 
@@ -41,7 +42,7 @@ export function TransactionsPage() {
       {transactions.isLoading ? (
         <LoadingState label="Loading transactions…" />
       ) : transactions.isError ? (
-        <ErrorState message={transactions.error instanceof Error ? transactions.error.message : undefined} onRetry={() => transactions.refetch()} />
+        <ErrorState message={describeError(transactions.error)} onRetry={() => transactions.refetch()} />
       ) : (
         transactions.data && <TransactionTable page={transactions.data} onPageChange={setOffset} />
       )}

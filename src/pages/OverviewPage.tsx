@@ -9,6 +9,7 @@ import { useLastRejection } from '../hooks/useLastRejection'
 import { usePolicyState } from '../hooks/usePolicy'
 import { useSpendSummary } from '../hooks/useSpendSummary'
 import { useRecentTransactions } from '../hooks/useTransactions'
+import { describeError } from '../lib/userMessage'
 
 export function OverviewPage() {
   const summary = useSpendSummary()
@@ -18,7 +19,7 @@ export function OverviewPage() {
 
   if (summary.isLoading) return <LoadingState label="Loading overview…" />
   if (summary.isError || !summary.data) {
-    return <ErrorState message={summary.error instanceof Error ? summary.error.message : undefined} onRetry={() => summary.refetch()} />
+    return <ErrorState message={describeError(summary.error)} onRetry={() => summary.refetch()} />
   }
 
   const looksUnconfigured = policy.data?.available && policy.data.data.daily_cap === '0' && policy.data.data.allowlist.length === 0

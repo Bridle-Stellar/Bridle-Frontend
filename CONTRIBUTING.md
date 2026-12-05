@@ -47,6 +47,8 @@ npm audit --audit-level=high
   messages), not lines.
 - Page tests render through the real data layer with only `fetch`
   stubbed: use `renderWithProviders` and `mockBackend` from `src/test/`.
+- Every error shown in the UI goes through `describeError`
+  (`src/lib/userMessage.ts`). Never render `err.message` directly.
 - Every screen must stay at **0 serious/critical axe violations** in both
   colour schemes (`e2e/demo-a11y.spec.ts`). Run it with
   `A11Y_REPORT_ONLY=1` to print counts without failing.

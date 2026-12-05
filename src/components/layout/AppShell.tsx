@@ -3,6 +3,7 @@ import { useWallet } from '../../context/walletState'
 import { DEMO_MODE } from '../../demo/demoMode'
 import { shortenAddress } from '../../lib/format'
 import { NetworkChip } from './NetworkChip'
+import { WalletNotices } from './WalletNotices'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true },
@@ -49,6 +50,7 @@ export function AppShell() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
+        <WalletNotices />
         <Outlet />
       </main>
     </div>

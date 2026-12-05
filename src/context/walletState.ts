@@ -7,7 +7,13 @@ export interface WalletContextValue {
   address: string | null
   network: string | null
   networkPassphrase: string | null
+  /** Plain-language reason the last connect attempt failed. */
   error: string | null
+  /** Freighter is connected but currently returns no account (locked, or this site's access was revoked). */
+  locked: boolean
+  /** Plain-language notice about a change made in Freighter mid-session (e.g. a different account). */
+  notice: string | null
+  dismissNotice: () => void
   connect: () => Promise<void>
   disconnect: () => void
 }
