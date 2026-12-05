@@ -29,7 +29,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.3",
-    "recharts": "^3.10.1"
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
