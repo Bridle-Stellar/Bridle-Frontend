@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "screenshots": "node scripts/capture-screenshots.mjs"
+    "screenshots": "node scripts/capture-screenshots.mjs",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@stellar/freighter-api": "^6.0.1",
@@ -41,6 +42,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^6.1.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "^5.1.2",
     "jsdom": "^30.0.1",
     "oxlint": "^1.79.0",

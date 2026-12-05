@@ -4,7 +4,7 @@ import { connectWallet, FreighterNotInstalledError, getConnectedWallet } from '.
 
 export type WalletStatus = 'checking' | 'disconnected' | 'connecting' | 'connected' | 'not-installed'
 
-interface WalletContextValue {
+export interface WalletContextValue {
   status: WalletStatus
   address: string | null
   network: string | null
@@ -15,7 +15,7 @@ interface WalletContextValue {
   disconnect: () => void
 }
 
-const WalletContext = createContext<WalletContextValue | null>(null)
+export const WalletContext = createContext<WalletContextValue | null>(null)
 
 const EXPECTED_NETWORK_PASSPHRASE =
   import.meta.env.VITE_STELLAR_NETWORK_PASSPHRASE ?? 'Test SDF Network ; September 2015'

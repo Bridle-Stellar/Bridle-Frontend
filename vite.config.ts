@@ -30,6 +30,22 @@ export default defineConfig(({ mode }) => {
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
       exclude: ['**/node_modules/**', '**/e2e/**', '**/dist/**'],
+      coverage: {
+        provider: 'v8',
+        include: ['src/**/*.{ts,tsx}', 'config/**/*.ts'],
+        exclude: ['src/**/*.test.{ts,tsx}', 'config/**/*.test.ts', 'src/test/**', 'src/main.tsx', 'src/vite-env.d.ts'],
+        reporter: ['text-summary', 'html', 'json-summary'],
+        // Coverage floor. It only ever goes UP: when a PR raises coverage,
+        // raise these to just under the new numbers in the same PR. Never
+        // lower them to make CI pass. Baseline on 2026-10-08 main: 29.4%
+        // lines. See CONTRIBUTING.md, "Tests".
+        thresholds: {
+          lines: 66,
+          statements: 65,
+          branches: 63,
+          functions: 61,
+        },
+      },
     },
   }
 })
