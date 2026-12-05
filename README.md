@@ -217,8 +217,13 @@ packages and GitHub Actions.
 npm run lint      # oxlint
 npm run typecheck # tsc
 npm test          # component/unit tests (Vitest + Testing Library)
-npm run test:e2e  # Playwright smoke test, mocked backend + wallet
+npm run test:coverage  # same, with the coverage floor CI enforces
+npm run test:e2e  # Playwright: mocked backend + wallet, demo build, axe, keyboard
 ```
+
+Coverage was 29.4% of lines on 2026-10-08 `main` and is 68.65% after the
+v0.2.0 test work. CI fails below the floor in `vite.config.ts`, which only
+ever goes up (see CONTRIBUTING.md).
 
 - `src/lib/decimal.test.ts` — smallest-unit ↔ display conversion,
   precision, validation.
