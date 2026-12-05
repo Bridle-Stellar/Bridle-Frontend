@@ -15,22 +15,25 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      // Demo build (VITE_DEMO_MODE via .env.demo) — see src/demo/demoMode.ts.
-      command: 'npm run dev:demo -- --port 5174 --strictPort',
+      // The production demo build (VITE_DEMO_MODE via .env.demo, see
+      // src/demo/demoMode.ts), served the way GitHub Pages serves it — so
+      // these tests also exercise the build-time CSP (config/csp.ts), which
+      // the dev server doesn't apply.
+      command: 'npm run build:demo && npx vite preview --mode demo --port 5174 --strictPort',
       url: 'http://localhost:5174',
       reuseExistingServer: !process.env.CI,
-      timeout: 30_000,
+      timeout: 120_000,
     },
   ],
   projects: [
     {
       name: 'chromium',
-      testIgnore: /demo\.spec\.ts/,
+      testIgnore: /demo.*\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:5173' },
     },
     {
       name: 'demo',
-      testMatch: /demo\.spec\.ts/,
+      testMatch: /demo.*\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:5174' },
     },
   ],

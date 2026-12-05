@@ -12,6 +12,7 @@ import {
   isConnected as freighterIsConnected,
   requestAccess as freighterRequestAccess,
   signTransaction as freighterSignTransaction,
+  WatchWalletChanges,
 } from '@stellar/freighter-api'
 import { DEMO_MODE, DEMO_WALLET } from '../demo/demoMode'
 
@@ -30,6 +31,53 @@ export class FreighterNotInstalledError extends FreighterError {
     super('Freighter is not installed in this browser.')
     this.name = 'FreighterNotInstalledError'
   }
+}
+
+/**
+ * Freighter's "user rejected" error. Verified against Freighter's source
+ * (@shared/api/helpers/extensionMessaging.ts, FreighterApiDeclinedError):
+ * { code: -4, message: "The user rejected this request." }. It is also
+ * returned when the user closes the popup or the prompt times out.
+ */
+export const FREIGHTER_DECLINED_CODE = -4
+
+/** The owner said no in Freighter (or closed the prompt). */
+export class WalletDeclinedError extends FreighterError {
+  constructor() {
+    super('You declined the request in Freighter.', FREIGHTER_DECLINED_CODE)
+    this.name = 'WalletDeclinedError'
+  }
+}
+
+/**
+ * Freighter returned no account. Per Freighter's docs getAddress() "returns
+ * an empty string if the app isn't authorized or [the wallet] isn't
+ * connected"; its source shows the same for a locked wallet (inferred
+ * from code, not stated in the docs).
+ */
+export class WalletLockedError extends FreighterError {
+  constructor() {
+    super('Freighter is locked or no longer connected to this site.')
+    this.name = 'WalletLockedError'
+  }
+}
+
+/** Freighter's active account is not the one this session connected with. */
+export class AccountChangedError extends FreighterError {
+  connected: string
+  current: string
+
+  constructor(connected: string, current: string) {
+    super('Freighter is on a different account than the one you connected.')
+    this.name = 'AccountChangedError'
+    this.connected = connected
+    this.current = current
+  }
+}
+
+function toFreighterError(error: { code?: number; message?: string } | undefined, fallback: string): FreighterError {
+  if (error?.code === FREIGHTER_DECLINED_CODE) return new WalletDeclinedError()
+  return new FreighterError(error?.message ?? fallback, error?.code)
 }
 
 export interface WalletConnection {
@@ -73,7 +121,7 @@ export async function connectWallet(): Promise<WalletConnection> {
 
   const access = await freighterRequestAccess()
   if (access.error || !access.address) {
-    throw new FreighterError(access.error?.message ?? 'Freighter access request was declined.', access.error?.code)
+    throw toFreighterError(access.error, 'Freighter access request was declined.')
   }
 
   const net = await freighterGetNetwork()
@@ -110,7 +158,48 @@ export async function getConnectedWallet(): Promise<WalletConnection | null> {
 export async function signXdr(xdr: string, opts: { networkPassphrase: string; address: string }): Promise<string> {
   const res = await freighterSignTransaction(xdr, opts)
   if (res.error || !res.signedTxXdr) {
-    throw new FreighterError(res.error?.message ?? 'Freighter declined to sign this transaction.', res.error?.code)
+    throw toFreighterError(res.error, 'Freighter declined to sign this transaction.')
   }
   return res.signedTxXdr
+}
+
+/**
+ * Freighter's *current* account and network, read right before signing —
+ * the user can switch either in the extension at any time, and the
+ * session's copy may be stale. Returns null in demo builds (no wallet).
+ * An empty address means Freighter is locked or this site lost access.
+ */
+export async function readLiveWallet(): Promise<{ address: string; networkPassphrase: string } | null> {
+  if (DEMO_MODE) return null
+  const testWallet = testWalletOverride()
+  if (testWallet) return { address: testWallet.address, networkPassphrase: testWallet.networkPassphrase }
+
+  const addr = await freighterGetAddress()
+  if (addr.error) throw new FreighterError(addr.error.message ?? 'Could not read the account from Freighter.', addr.error.code)
+  const net = await freighterGetNetwork()
+  if (net.error) throw new FreighterError(net.error.message ?? 'Could not read the network from Freighter.', net.error.code)
+  return { address: addr.address ?? '', networkPassphrase: net.networkPassphrase }
+}
+
+export interface WalletChange {
+  address: string
+  network: string
+  networkPassphrase: string
+  /** True when Freighter reported an error or returned no account (locked or access revoked). */
+  unavailable: boolean
+}
+
+/**
+ * Polls Freighter for account/network changes (Freighter's own
+ * WatchWalletChanges: polling interval in ms, callback fires only when a
+ * value changes). Returns a stop function. No-op in demo builds and under
+ * the e2e test seam, where there is no extension to watch.
+ */
+export function watchWallet(onChange: (change: WalletChange) => void, intervalMs = 3000): () => void {
+  if (DEMO_MODE || testWalletOverride()) return () => {}
+  const watcher = new WatchWalletChanges(intervalMs)
+  watcher.watch(({ address, network, networkPassphrase, error }) => {
+    onChange({ address, network, networkPassphrase, unavailable: Boolean(error) || !address })
+  })
+  return () => watcher.stop()
 }

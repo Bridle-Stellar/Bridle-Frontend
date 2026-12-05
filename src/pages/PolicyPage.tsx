@@ -5,9 +5,10 @@ import { AllowlistManager } from '../components/policy/AllowlistManager'
 import { AmountLimitCard } from '../components/policy/AmountLimitCard'
 import { KillSwitchToggle } from '../components/policy/KillSwitchToggle'
 import { PolicyUnavailableNotice } from '../components/policy/PolicyUnavailableNotice'
-import { useWallet } from '../context/WalletContext'
+import { useWallet } from '../context/walletState'
 import { usePolicyState } from '../hooks/usePolicy'
 import { useSignAndSubmitPolicyTx } from '../hooks/usePolicyMutation'
+import { describeError } from '../lib/userMessage'
 
 export function PolicyPage() {
   const policy = usePolicyState()
@@ -15,13 +16,13 @@ export function PolicyPage() {
   const mutation = useSignAndSubmitPolicyTx()
 
   if (policy.isLoading) return <LoadingState label="Loading policy…" />
-  if (policy.isError) return <ErrorState onRetry={() => policy.refetch()} />
+  if (policy.isError) return <ErrorState message={describeError(policy.error)} onRetry={() => policy.refetch()} />
   if (!policy.data) return null
   if (!policy.data.available) return <PolicyUnavailableNotice />
   if (!address) return null
 
   const state = policy.data.data
-  const errorMessage = mutation.isError ? (mutation.error instanceof Error ? mutation.error.message : 'Something went wrong.') : null
+  const errorMessage = mutation.isError ? describeError(mutation.error) : null
 
   return (
     <div className="space-y-4">

@@ -51,16 +51,18 @@ export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error }: 
 
       <div className="space-y-2">
         <input
+          aria-label="Destination label"
           placeholder="Label, e.g. OpenAI API"
           value={category}
           onChange={(event) => setCategory(event.target.value)}
-          className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+          className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent"
         />
         <input
+          aria-label="Destination Stellar address"
           placeholder="Stellar address (G...)"
           value={destination}
           onChange={(event) => setDestination(event.target.value)}
-          className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm font-mono text-ink focus:border-accent focus:outline-none"
+          className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm font-mono text-ink focus:border-accent"
         />
         {destination.trim() !== '' && !destinationValid && <p className="text-sm text-blocked">That doesn't look like a valid Stellar address.</p>}
         {destinationValid && alreadyListed && <p className="text-sm text-warning">This destination is already approved.</p>}
@@ -68,7 +70,7 @@ export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error }: 
           type="button"
           disabled={!destinationValid || !categoryValid || alreadyListed}
           onClick={() => setConfirmAdd(true)}
-          className="w-full rounded-md bg-accent px-3 py-2 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-40"
+          className="w-full rounded-md bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-40"
         >
           Approve destination
         </button>

@@ -6,6 +6,18 @@
  * only status colors in the app, and they always mean the same thing
  * everywhere they appear. Everything else is neutral ink/paper grays plus
  * one accent for interactive elements. Don't add new colors decoratively.
+ *
+ * `on-*` colors are the text color to use ON a filled accent/status
+ * background (buttons, the demo pill). Never hardcode `text-white`: white
+ * fails contrast on the lighter dark-mode fills.
+ *
+ * Every pairing used in the app meets WCAG AA (4.5:1 for normal text) in
+ * both schemes; axe checks this in e2e/demo-a11y.spec.ts.
+ *
+ * Light values live in @theme. Dark values override the same CSS variables
+ * in a plain :root rule. Tailwind 4 flattens @theme blocks, so a second
+ * @theme inside @media would silently replace the light palette for
+ * everyone; it did, until v0.2.0.
  */
 @theme {
   --color-paper: #ffffff;
@@ -18,18 +30,25 @@
   --color-accent-hover: #2c44b8;
   --color-accent-soft: #ecefff;
 
-  --color-healthy: #1b8a5a;
+  --color-healthy: #187d51;
   --color-healthy-soft: #e7f6ef;
-  --color-warning: #b5760a;
+  --color-warning: #966208;
   --color-warning-soft: #fdf1de;
   --color-blocked: #c0293c;
   --color-blocked-soft: #fbe9eb;
+
+  --color-on-accent: #ffffff;
+  --color-on-healthy: #ffffff;
+  --color-on-warning: #ffffff;
+  --color-on-blocked: #ffffff;
 
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
-  @theme {
+  :root {
+    color-scheme: dark;
+
     --color-paper: #14161c;
     --color-paper-muted: #1b1e26;
     --color-ink: #eef0f4;
@@ -46,6 +65,11 @@
     --color-warning-soft: #3a2c10;
     --color-blocked: #f2707f;
     --color-blocked-soft: #3a1620;
+
+    --color-on-accent: #14161c;
+    --color-on-healthy: #14161c;
+    --color-on-warning: #14161c;
+    --color-on-blocked: #14161c;
   }
 }
 
@@ -57,4 +81,14 @@ body {
 
 * {
   border-color: var(--color-border);
+}
+
+/*
+ * Visible keyboard focus everywhere (WCAG 2.4.7 / 2.4.11). Inputs used to
+ * rely on `focus:outline-none` + a border color change, which is too
+ * faint; this ring is drawn for keyboard focus only.
+ */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

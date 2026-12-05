@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { isValidAmountInput, toSmallestUnit } from '../../lib/decimal'
+import { isAmountAtMost, isValidAmountInput, toSmallestUnit } from '../../lib/decimal'
+import { useWallet } from '../../context/walletState'
 import { useOnboardingSetup } from '../../hooks/useOnboardingSetup'
+import { describeError } from '../../lib/userMessage'
+import { EXPECTED_NETWORK_NAME, isExpectedNetwork, networkMismatchMessage } from '../../lib/network'
 import { looksLikeStellarAddress } from '../../lib/stellarAddress'
 import { Card } from '../common/Card'
 
@@ -10,6 +13,8 @@ const TOKEN = 'native' // Bridle Backend has no way to read a contract's token b
 export function OnboardingWizard() {
   const navigate = useNavigate()
   const { run, steps, running } = useOnboardingSetup()
+  const { networkPassphrase } = useWallet()
+  const networkMismatch = !isExpectedNetwork(networkPassphrase)
 
   const [dailyCap, setDailyCap] = useState('')
   const [perCallMax, setPerCallMax] = useState('')
@@ -23,9 +28,8 @@ export function OnboardingWizard() {
   const perCallMaxValid = isValidAmountInput(perCallMax, TOKEN)
   const destinationValid = looksLikeStellarAddress(destination)
   const categoryValid = category.trim().length > 0
-  const perCallNotOverCap =
-    dailyCapValid && perCallMaxValid && Number(perCallMax) <= Number(dailyCap)
-  const canSubmit = dailyCapValid && perCallMaxValid && perCallNotOverCap && destinationValid && categoryValid && !running
+  const perCallNotOverCap = dailyCapValid && perCallMaxValid && isAmountAtMost(perCallMax, dailyCap)
+  const canSubmit = dailyCapValid && perCallMaxValid && perCallNotOverCap && destinationValid && categoryValid && !running && !networkMismatch
 
   async function handleSubmit() {
     setSubmitError(null)
@@ -39,7 +43,7 @@ export function OnboardingWizard() {
       })
       setDone(true)
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : 'Setup did not finish. Fix the failed step and try again.')
+      setSubmitError(`Setup stopped at a failed step: ${describeError(err)} Steps marked Done are already saved on-chain.`)
     }
   }
 
@@ -48,7 +52,7 @@ export function OnboardingWizard() {
       <div className="mx-auto mt-16 max-w-md text-center">
         <p className="text-lg font-semibold text-healthy">Policy is set up</p>
         <p className="mt-2 text-sm text-ink-muted">Your agent can now spend within the limits you just set.</p>
-        <button type="button" onClick={() => navigate('/')} className="mt-6 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover">
+        <button type="button" onClick={() => navigate('/')} className="mt-6 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover">
           Go to Overview
         </button>
       </div>
@@ -68,10 +72,11 @@ export function OnboardingWizard() {
           <input
             type="text"
             inputMode="decimal"
+            aria-label="Daily cap in XLM"
             placeholder="e.g. 50"
             value={dailyCap}
             onChange={(event) => setDailyCap(event.target.value)}
-            className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+            className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent"
           />
           <p className="mt-1 text-xs text-ink-muted">In XLM.</p>
         </Card>
@@ -81,10 +86,11 @@ export function OnboardingWizard() {
           <input
             type="text"
             inputMode="decimal"
+            aria-label="Per-call max in XLM"
             placeholder="e.g. 5"
             value={perCallMax}
             onChange={(event) => setPerCallMax(event.target.value)}
-            className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+            className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent"
           />
           {dailyCapValid && perCallMaxValid && !perCallNotOverCap && (
             <p className="mt-2 text-sm text-blocked">Per-call max can't be more than the daily cap.</p>
@@ -94,16 +100,18 @@ export function OnboardingWizard() {
         <Card title="First approved destination">
           <p className="mb-2 text-sm text-ink-muted">Payments can only go to addresses you've approved. Add at least one to get started.</p>
           <input
+            aria-label="Destination label"
             placeholder="Label, e.g. OpenAI API"
             value={category}
             onChange={(event) => setCategory(event.target.value)}
-            className="mb-2 w-full rounded-md border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none"
+            className="mb-2 w-full rounded-md border border-border bg-paper px-3 py-2 text-sm text-ink focus:border-accent"
           />
           <input
+            aria-label="Destination Stellar address"
             placeholder="Stellar address (G...)"
             value={destination}
             onChange={(event) => setDestination(event.target.value)}
-            className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm font-mono text-ink focus:border-accent focus:outline-none"
+            className="w-full rounded-md border border-border bg-paper px-3 py-2 text-sm font-mono text-ink focus:border-accent"
           />
           {destination.trim() !== '' && !destinationValid && <p className="mt-2 text-sm text-blocked">That doesn't look like a valid Stellar address.</p>}
         </Card>
@@ -149,11 +157,21 @@ export function OnboardingWizard() {
 
       {submitError && <p className="mt-3 text-sm text-blocked">{submitError}</p>}
 
+      <p className="mt-6 flex items-center justify-between gap-3 rounded-md bg-paper-muted px-3 py-2 text-sm">
+        <span className="text-ink-muted">Signs on network</span>
+        <span className="font-semibold text-ink">{EXPECTED_NETWORK_NAME}</span>
+      </p>
+      {networkMismatch && (
+        <p className="mt-3 rounded-md border border-blocked bg-blocked-soft px-3 py-2 text-sm text-ink" role="alert">
+          {networkMismatchMessage(networkPassphrase)}
+        </p>
+      )}
+
       <button
         type="button"
         disabled={!canSubmit}
         onClick={handleSubmit}
-        className="mt-6 w-full rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-40"
+        className="mt-4 w-full rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40"
       >
         {running ? 'Setting up…' : 'Sign & set up policy'}
       </button>

@@ -31,10 +31,31 @@ Run all of these before opening a PR. CI runs the same commands.
 ```bash
 npm run lint       # oxlint
 npm run typecheck  # tsc -b
-npm test           # Vitest + Testing Library
+npm run test:coverage  # Vitest + Testing Library, with the coverage floor
 npm run build      # production build
-npm run test:e2e   # Playwright (first time: npx playwright install chromium)
+npm run test:e2e   # Playwright + axe (first time: npx playwright install chromium)
+npm audit --audit-level=high
 ```
+
+### Tests
+
+- **The coverage floor only goes up.** The thresholds in `vite.config.ts`
+  (`test.coverage.thresholds`) fail CI if coverage drops. If your PR raises
+  coverage, raise the thresholds to just under the new numbers in the same
+  PR. Never lower them to get CI green. We aren't chasing 100%: test the
+  behaviour an owner depends on (amounts, signing, safety state, error
+  messages), not lines.
+- Page tests render through the real data layer with only `fetch`
+  stubbed: use `renderWithProviders` and `mockBackend` from `src/test/`.
+- Every error shown in the UI goes through `describeError`
+  (`src/lib/userMessage.ts`). Never render `err.message` directly.
+- Every screen must stay at **0 serious/critical axe violations** in both
+  colour schemes (`e2e/demo-a11y.spec.ts`). Run it with
+  `A11Y_REPORT_ONLY=1` to print counts without failing.
+- **Windows note:** if *every* test file fails at load with "Vitest failed
+  to find the current suite", re-run from PowerShell or cmd. We've only seen
+  this when Vitest is launched from Git Bash on Windows, usually right after
+  adding test files. It isn't a test failure.
 
 ## Claiming an issue
 

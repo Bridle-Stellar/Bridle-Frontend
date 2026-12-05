@@ -4,8 +4,10 @@ import { ConnectWallet } from './components/onboarding/ConnectWallet'
 import { LoadingState } from './components/common/LoadingState'
 import { AppShell } from './components/layout/AppShell'
 import { DemoBanner } from './components/layout/DemoBanner'
-import { WalletProvider, useWallet } from './context/WalletContext'
+import { WalletProvider } from './context/WalletContext'
+import { useWallet } from './context/walletState'
 import { DEMO_MODE } from './demo/demoMode'
+import { isRetryable } from './lib/userMessage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { PolicyPage } from './pages/PolicyPage'
@@ -19,7 +21,9 @@ const ROUTER_BASENAME = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 1,
+      // One retry for transient failures (backend unreachable, 5xx). Never
+      // for 4xx: retrying a 401 or 429 only repeats the problem.
+      retry: (failureCount, error) => failureCount < 1 && isRetryable(error),
     },
   },
 })

@@ -78,6 +78,20 @@ must match Bridle Backend's `SOROBAN_RPC_URL` / `NETWORK_PASSPHRASE` — a
 mismatch shows a "wrong network" warning instead of silently signing a
 transaction for the wrong chain.
 
+### Network safety
+
+The dashboard signs for exactly one network: the one named by
+`VITE_STELLAR_NETWORK_PASSPHRASE` (testnet by default).
+
+- The header always shows it as a **TESTNET** / **MAINNET** chip. MAINNET
+  is styled as a caution, because changes there affect real funds.
+- Every confirm step before a signature says which network it signs on.
+- If Freighter is on any other network, the chip turns red and names both
+  networks, and signing is blocked with a plain explanation.
+- The check runs again right before Freighter signs, against Freighter's
+  *live* network (it can change mid-session) and against the network
+  Bridle Backend built the transaction for (`src/lib/policyTx.ts`).
+
 ### Demo mode
 
 ```bash
@@ -159,14 +173,71 @@ nowhere else in the app does `amount / 1e7` or similar. Every rendered
 amount includes its token symbol (`src/components/common/MoneyAmount.tsx`)
 — there's no code path that prints a bare number for money.
 
+Only native XLM (7 decimals) is known out of the box. For any other
+SEP-41 token, list its verified decimals in `VITE_TOKEN_DECIMALS` (see
+`.env.example`). A token that isn't listed is never scaled by a guess:
+its amounts are shown in raw on-chain units with an **"Unknown token,
+decimals unverified"** badge, and the Policy page blocks editing limits
+in it.
+
+## Accessibility and trust signals
+
+- **Status colours mean one thing everywhere**: healthy (green), warning
+  (amber) and blocked (red). They are never decorative, and colour is
+  never the only signal: pills carry text, and the spend bar has an
+  accessible name and a spoken percentage.
+- **Every pairing meets WCAG AA contrast in light and dark mode**
+  (`src/index.css`). Text on a filled button or pill uses the `on-*`
+  tokens instead of hardcoded white.
+- **The confirm step before every signature is keyboard-safe**: focus
+  starts on Cancel, Tab is trapped inside the dialog, Escape cancels, and
+  focus returns to the button that opened it. The red "danger" tone is
+  reserved for the emergency stop.
+- **Visible focus ring** on every interactive element.
+- **Checked in CI**: `e2e/demo-a11y.spec.ts` runs axe-core (WCAG 2.0, 2.1
+  and 2.2 A/AA rules) on every screen, both confirm dialogs and the
+  emergency-stop state, in both colour schemes, and fails on any serious
+  or critical violation. `e2e/demo-keyboard.spec.ts` drives the confirm
+  dialog with the keyboard only.
+
+## Security headers
+
+Production builds (including the live demo) carry a Content-Security-Policy
+as a `<meta>` tag, injected at build time by `config/csp.ts`. GitHub Pages
+can't set response headers, so a `<meta>` tag is the only option there.
+
+- Everything is `'self'`-only. **No `'unsafe-inline'` or `'unsafe-eval'`**
+  is used anywhere. Inline `style` props from React and Recharts are set
+  through the CSSOM, which `style-src` doesn't restrict.
+- `connect-src` is `'self'` for the demo, which never makes network calls.
+  Real builds add only the origins of `VITE_BRIDLE_API_URL` and
+  `VITE_SOROBAN_RPC_URL`.
+- `vite dev` gets no CSP, because its HMR client needs inline scripts.
+- The Playwright `demo` project runs against the production demo build and
+  fails on any CSP violation (`e2e/demo-csp.spec.ts`).
+
+What a `<meta>` CSP can't do: browsers ignore `frame-ancestors`,
+`report-uri` and `sandbox` in it. If you host a real deployment yourself,
+also send `Content-Security-Policy: frame-ancestors 'none'` (or
+`X-Frame-Options: DENY`) as an HTTP header to prevent clickjacking.
+
+Dependencies: CI runs `npm audit --audit-level=high` on every push and PR,
+and Dependabot (`.github/dependabot.yml`) opens weekly update PRs for npm
+packages and GitHub Actions.
+
 ## Testing
 
 ```bash
 npm run lint      # oxlint
 npm run typecheck # tsc
 npm test          # component/unit tests (Vitest + Testing Library)
-npm run test:e2e  # Playwright smoke test, mocked backend + wallet
+npm run test:coverage  # same, with the coverage floor CI enforces
+npm run test:e2e  # Playwright: mocked backend + wallet, demo build, axe, keyboard
 ```
+
+Coverage was 29.4% of lines on 2026-10-08 `main` and is 68.65% after the
+v0.2.0 test work. CI fails below the floor in `vite.config.ts`, which only
+ever goes up (see CONTRIBUTING.md).
 
 - `src/lib/decimal.test.ts` — smallest-unit ↔ display conversion,
   precision, validation.

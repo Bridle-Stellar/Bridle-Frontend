@@ -23,7 +23,7 @@ export function TransactionFilters({ value, onChange }: { value: FilterState; on
           id="filter-status"
           value={value.status ?? ''}
           onChange={(event) => onChange({ ...value, status: (event.target.value || undefined) as PaymentStatus | undefined })}
-          className="mt-1 rounded-md border border-border bg-paper px-2 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
+          className="mt-1 rounded-md border border-border bg-paper px-2 py-1.5 text-sm text-ink focus:border-accent"
         >
           <option value="">All</option>
           <option value="approved">Approved</option>
@@ -39,7 +39,7 @@ export function TransactionFilters({ value, onChange }: { value: FilterState; on
           value={value.destination ?? ''}
           onChange={(event) => onChange({ ...value, destination: event.target.value || undefined })}
           placeholder="G..."
-          className="mt-1 w-56 rounded-md border border-border bg-paper px-2 py-1.5 text-sm font-mono text-ink focus:border-accent focus:outline-none"
+          className="mt-1 w-56 rounded-md border border-border bg-paper px-2 py-1.5 text-sm font-mono text-ink focus:border-accent"
         />
       </div>
       <div>
@@ -51,7 +51,7 @@ export function TransactionFilters({ value, onChange }: { value: FilterState; on
           type="date"
           value={toDateInputValue(value.start_date)}
           onChange={(event) => onChange({ ...value, start_date: fromDateInputValue(event.target.value) })}
-          className="mt-1 rounded-md border border-border bg-paper px-2 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
+          className="mt-1 rounded-md border border-border bg-paper px-2 py-1.5 text-sm text-ink focus:border-accent"
         />
       </div>
       <div>
@@ -63,7 +63,7 @@ export function TransactionFilters({ value, onChange }: { value: FilterState; on
           type="date"
           value={toDateInputValue(value.end_date)}
           onChange={(event) => onChange({ ...value, end_date: fromDateInputValue(event.target.value) })}
-          className="mt-1 rounded-md border border-border bg-paper px-2 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
+          className="mt-1 rounded-md border border-border bg-paper px-2 py-1.5 text-sm text-ink focus:border-accent"
         />
       </div>
       {hasFilters && (

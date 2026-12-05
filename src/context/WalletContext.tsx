@@ -1,28 +1,9 @@
 import type { ReactNode } from 'react'
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { connectWallet, FreighterNotInstalledError, getConnectedWallet } from '../lib/freighter'
-
-export type WalletStatus = 'checking' | 'disconnected' | 'connecting' | 'connected' | 'not-installed'
-
-interface WalletContextValue {
-  status: WalletStatus
-  address: string | null
-  network: string | null
-  networkPassphrase: string | null
-  error: string | null
-  /** True once the app's own connection attempt is done, so a first-load flash of "disconnected" can be avoided if desired. */
-  connect: () => Promise<void>
-  disconnect: () => void
-}
-
-const WalletContext = createContext<WalletContextValue | null>(null)
-
-const EXPECTED_NETWORK_PASSPHRASE =
-  import.meta.env.VITE_STELLAR_NETWORK_PASSPHRASE ?? 'Test SDF Network ; September 2015'
-
-export function isExpectedNetwork(networkPassphrase: string | null): boolean {
-  return networkPassphrase === EXPECTED_NETWORK_PASSPHRASE
-}
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { connectWallet, FreighterNotInstalledError, getConnectedWallet, watchWallet } from '../lib/freighter'
+import { shortenAddress } from '../lib/format'
+import { describeError } from '../lib/userMessage'
+import { WalletContext, type WalletContextValue, type WalletStatus } from './walletState'
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<WalletStatus>('checking')
@@ -30,6 +11,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [network, setNetwork] = useState<string | null>(null)
   const [networkPassphrase, setNetworkPassphrase] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [locked, setLocked] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  // Latest address, readable from the watcher callback without re-subscribing.
+  const addressRef = useRef<string | null>(null)
+  useEffect(() => {
+    addressRef.current = address
+  }, [address])
 
   useEffect(() => {
     let cancelled = false
@@ -53,6 +41,31 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // Follow changes made in the Freighter extension while connected, so the
+  // network chip and lock state are live rather than whatever was true at
+  // connect time. Signing re-checks all of this anyway (src/lib/policyTx.ts).
+  const connected = status === 'connected'
+  useEffect(() => {
+    if (!connected) return
+    return watchWallet((change) => {
+      if (change.unavailable) {
+        setLocked(true)
+        return
+      }
+      setLocked(false)
+      setNetwork(change.network)
+      setNetworkPassphrase(change.networkPassphrase)
+      const previous = addressRef.current
+      if (previous && previous !== change.address) {
+        setNotice(
+          `Freighter switched to a different account (${shortenAddress(change.address)}). This dashboard now uses that account. Policy changes still need the policy owner's signature.`,
+        )
+      }
+      addressRef.current = change.address
+      setAddress(change.address)
+    })
+  }, [connected])
+
   const connect = useCallback(async () => {
     setStatus('connecting')
     setError(null)
@@ -61,37 +74,36 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setAddress(wallet.address)
       setNetwork(wallet.network)
       setNetworkPassphrase(wallet.networkPassphrase)
+      setLocked(false)
       setStatus('connected')
     } catch (err) {
       if (err instanceof FreighterNotInstalledError) {
         setStatus('not-installed')
       } else {
         setStatus('disconnected')
-        setError(err instanceof Error ? err.message : 'Could not connect to Freighter.')
+        setError(describeError(err))
       }
     }
   }, [])
 
   const disconnect = useCallback(() => {
-    // Freighter has no programmatic "revoke" call — this only clears this
-    // app's own session. Fully cutting access requires revoking the site
-    // in the Freighter extension itself (surfaced in Settings).
+    // Freighter has no programmatic "revoke" call in freighter-api 6.0.1 —
+    // this only clears this app's own session. Fully cutting access requires
+    // revoking the site in the Freighter extension itself (surfaced in Settings).
     setAddress(null)
     setNetwork(null)
     setNetworkPassphrase(null)
+    setLocked(false)
+    setNotice(null)
     setStatus('disconnected')
   }, [])
 
+  const dismissNotice = useCallback(() => setNotice(null), [])
+
   const value = useMemo<WalletContextValue>(
-    () => ({ status, address, network, networkPassphrase, error, connect, disconnect }),
-    [status, address, network, networkPassphrase, error, connect, disconnect],
+    () => ({ status, address, network, networkPassphrase, error, locked, notice, dismissNotice, connect, disconnect }),
+    [status, address, network, networkPassphrase, error, locked, notice, dismissNotice, connect, disconnect],
   )
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>
-}
-
-export function useWallet(): WalletContextValue {
-  const ctx = useContext(WalletContext)
-  if (!ctx) throw new Error('useWallet must be used within a WalletProvider')
-  return ctx
 }
