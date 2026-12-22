@@ -34,6 +34,13 @@ describe('formatMoney', () => {
   it('always includes the token symbol', () => {
     expect(formatMoney('1250000000', 'native')).toBe('125 XLM')
   })
+
+  it('formats large and fractional amounts with locale grouping without floats', () => {
+    // 12,345.0000001 XLM in stroops
+    expect(formatMoney('123450000001', 'native', 'en-US')).toBe('12,345.0000001 XLM')
+    expect(formatMoney('123450000001', 'native', 'de-DE')).toBe('12.345,0000001 XLM')
+    expect(formatMoney('123450000001', 'native', 'fr-FR')).toBe('12\u202f345,0000001 XLM')
+  })
 })
 
 describe('isValidAmountInput', () => {

@@ -1,5 +1,6 @@
+import Decimal from 'decimal.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { formatRelativeTime, shortenAddress } from './format'
+import { formatDecimal, formatRelativeTime, formatTimeOnly, formatTimestamp, shortenAddress } from './format'
 
 describe('shortenAddress', () => {
   it('keeps the start and end of a long address', () => {
@@ -21,8 +22,62 @@ describe('formatRelativeTime', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-01T12:00:00.000Z'))
     expect(formatRelativeTime('2026-12-01T11:59:45.000Z')).toBe('just now')
-    expect(formatRelativeTime('2026-12-01T11:55:00.000Z')).toMatch(/5 minutes ago/)
-    expect(formatRelativeTime('2026-12-01T09:00:00.000Z')).toMatch(/3 hours ago/)
-    expect(formatRelativeTime('2026-11-30T12:00:00.000Z')).toMatch(/yesterday/)
+    expect(formatRelativeTime('2026-12-01T11:55:00.000Z', 'en-US')).toMatch(/5 minutes ago/)
+    expect(formatRelativeTime('2026-12-01T09:00:00.000Z', 'en-US')).toMatch(/3 hours ago/)
+    expect(formatRelativeTime('2026-11-30T12:00:00.000Z', 'en-US')).toMatch(/yesterday/)
+  })
+
+  it('formats relative times across locales (en-US, de-DE, fr-FR)', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-01T12:00:00.000Z'))
+    const fiveMinAgo = '2026-12-01T11:55:00.000Z'
+    const twoWeeksAgo = '2026-11-15T12:00:00.000Z'
+
+    expect(formatRelativeTime(fiveMinAgo, 'en-US')).toBe(
+      new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' }).format(-5, 'minute'),
+    )
+    expect(formatRelativeTime(fiveMinAgo, 'de-DE')).toBe(
+      new Intl.RelativeTimeFormat('de-DE', { numeric: 'auto' }).format(-5, 'minute'),
+    )
+    expect(formatRelativeTime(fiveMinAgo, 'fr-FR')).toBe(
+      new Intl.RelativeTimeFormat('fr-FR', { numeric: 'auto' }).format(-5, 'minute'),
+    )
+
+    // Older than 7 days falls back to locale-formatted timestamp
+    expect(formatRelativeTime(twoWeeksAgo, 'de-DE')).toBe(formatTimestamp(twoWeeksAgo, 'de-DE'))
+  })
+})
+
+describe('formatTimestamp and formatTimeOnly', () => {
+  const iso = '2026-12-01T15:30:00.000Z'
+
+  it('formats timestamps and time-only values according to locale (en-US, de-DE, fr-FR)', () => {
+    for (const locale of ['en-US', 'de-DE', 'fr-FR']) {
+      expect(formatTimestamp(iso, locale)).toBe(
+        new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso)),
+      )
+      expect(formatTimeOnly(iso, locale)).toBe(
+        new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(new Date(iso)),
+      )
+    }
+    // Default locale (omitted) also returns non-empty strings
+    expect(formatTimestamp(iso).length).toBeGreaterThan(0)
+    expect(formatTimeOnly(iso).length).toBeGreaterThan(0)
+  })
+})
+
+describe('formatDecimal', () => {
+  it('applies locale-aware grouping and decimal separators (en-US, de-DE, fr-FR)', () => {
+    expect(formatDecimal('1234567.89', 'en-US')).toBe('1,234,567.89')
+    expect(formatDecimal('1234567.89', 'de-DE')).toBe('1.234.567,89')
+    expect(formatDecimal('1234567.89', 'fr-FR')).toBe('1\u202f234\u202f567,89')
+  })
+
+  it('accepts Decimal instances and preserves exact precision without float rounding', () => {
+    // 9007199254740993 exceeds Number.MAX_SAFE_INTEGER (9007199254740991) and would
+    // round to 9007199254740992 if converted through a JS float.
+    expect(formatDecimal('9007199254740993.1234567', 'en-US')).toBe('9,007,199,254,740,993.1234567')
+    expect(formatDecimal(new Decimal('0.0000001'), 'de-DE')).toBe('0,0000001')
+    expect(formatDecimal(new Decimal('1000000'), 'fr-FR')).toBe('1\u202f000\u202f000')
   })
 })

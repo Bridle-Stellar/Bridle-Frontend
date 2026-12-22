@@ -10,6 +10,7 @@
  * turn a typed amount into a chain amount throws UnknownTokenDecimalsError.
  */
 import Decimal from 'decimal.js'
+import { formatDecimal } from './format'
 import { decimalsFor, symbolFor } from './tokens'
 
 /** Thrown when an amount conversion needs a token's decimals and they haven't been verified. */
@@ -67,12 +68,13 @@ export function toSmallestUnit(displayAmount: string, token: string): string {
 }
 
 /**
- * Format a smallest-unit amount with its token for display, e.g. "12.5 XLM". Never render a bare number.
+ * Format a smallest-unit amount with its token for display, e.g. "1,250.5 XLM"
+ * (using locale-aware grouping via `Intl` without float conversion). Never render a bare number.
  * Unverified tokens render as raw units, e.g. "125000 raw units of CABC…WXYZ", so the scale is never implied.
  */
-export function formatMoney(smallestUnit: number | string, token: string): string {
+export function formatMoney(smallestUnit: number | string, token: string, locale?: Intl.LocalesArgument): string {
   if (decimalsFor(token) === null) return `${toRawUnits(smallestUnit)} raw units of ${symbolFor(token)}`
-  return `${toDisplayAmount(smallestUnit, token)} ${symbolFor(token)}`
+  return `${formatDecimal(toDisplayAmount(smallestUnit, token), locale)} ${symbolFor(token)}`
 }
 
 /** Validate a user-typed amount string: a positive, finite decimal that fits the token's precision. Always false for unverified tokens. */
