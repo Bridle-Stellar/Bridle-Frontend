@@ -99,6 +99,15 @@ export function isAmountAtMost(a: string, b: string): boolean {
   return new Decimal(a).lessThanOrEqualTo(new Decimal(b))
 }
 
+/**
+ * Sum an array of smallest-unit amounts exactly using Decimal.
+ * Returns the total as a decimal string in smallest units.
+ * Accepts the same number-or-string inputs that the rest of this module uses.
+ */
+export function sumAmounts(amounts: Array<number | string>): string {
+  return amounts.reduce<Decimal>((acc, v) => acc.plus(new Decimal(v)), new Decimal(0)).toFixed(0)
+}
+
 /** 0-1 fraction spent, clamped, for progress bars. Returns 0 when cap is 0 (nothing configured yet). */
 export function spentFraction(spent: number | string, cap: number | string): number {
   const capDecimal = new Decimal(cap)

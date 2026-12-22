@@ -4,6 +4,7 @@ import {
   isAmountAtMost,
   isValidAmountInput,
   spentFraction,
+  sumAmounts,
   toDisplayAmount,
   toRawUnits,
   toSmallestUnit,
@@ -75,7 +76,6 @@ describe('isAmountAtMost', () => {
     expect(isAmountAtMost('9007199254740993', '9007199254740992')).toBe(false)
   })
 })
-
 describe('tokens with unverified decimals', () => {
   const UNKNOWN = 'CAUNKNOWNTOKENAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
 
@@ -117,5 +117,30 @@ describe('zero-decimal tokens', () => {
     expect(() => d.toSmallestUnit('1.5', WHOLE)).toThrow(/only supports whole amounts/)
     expect(d.isValidAmountInput('1.5', WHOLE)).toBe(false)
     expect(d.isValidAmountInput('3', WHOLE)).toBe(true)
+  })
+})
+
+describe('sumAmounts', () => {
+  it('returns zero for an empty array', () => {
+    expect(sumAmounts([])).toBe('0')
+  })
+
+  it('sums a single amount unchanged', () => {
+    expect(sumAmounts([125_000_000])).toBe('125000000')
+  })
+
+  it('sums multiple amounts exactly without float rounding error', () => {
+    // 100_000_000 + 25_000_000 + 50_000_000 = 175_000_000 exactly
+    expect(sumAmounts([100_000_000, 25_000_000, 50_000_000])).toBe('175000000')
+  })
+
+  it('accepts string inputs as well as numbers', () => {
+    expect(sumAmounts(['100000000', '25000000'])).toBe('125000000')
+  })
+
+  it('handles large amounts beyond JS float precision', () => {
+    // These two integers are equal as IEEE-754 floats but distinct as integers.
+    // Decimal must keep them exact.
+    expect(sumAmounts(['9007199254740993', '1'])).toBe('9007199254740994')
   })
 })
