@@ -58,3 +58,18 @@ export function assertSigningNetwork({ walletPassphrase, envelopePassphrase }: {
     throw new NetworkMismatchError(envelopePassphrase)
   }
 }
+
+/**
+ * Stellar Expert transaction URL for the configured network (mainnet or testnet),
+ * or null for unsupported/custom networks.
+ */
+export function explorerTxUrl(txHash: string, network: NetworkName = EXPECTED_NETWORK_NAME): string | null {
+  switch (network) {
+    case 'MAINNET':
+      return `https://stellar.expert/explorer/public/tx/${encodeURIComponent(txHash)}`
+    case 'TESTNET':
+      return `https://stellar.expert/explorer/testnet/tx/${encodeURIComponent(txHash)}`
+    default:
+      return null
+  }
+}

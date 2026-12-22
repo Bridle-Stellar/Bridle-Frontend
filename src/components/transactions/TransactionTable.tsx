@@ -1,5 +1,6 @@
 import type { TransactionPage } from '../../api/types'
 import { formatTimestamp, shortenAddress } from '../../lib/format'
+import { explorerTxUrl } from '../../lib/network'
 import { describeRejection } from '../../lib/rejectionReasons'
 import { FixShortcutLink } from '../common/FixShortcutLink'
 import { MoneyAmount } from '../common/MoneyAmount'
@@ -22,6 +23,7 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
               <th className="px-4 py-2.5 font-medium">Destination</th>
               <th className="px-4 py-2.5 font-medium">Reason</th>
               <th className="px-4 py-2.5 font-medium">When</th>
+              <th className="px-4 py-2.5 font-medium">Explorer</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -50,11 +52,29 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
                   )}
                 </td>
                 <td className="px-4 py-2.5 whitespace-nowrap text-ink-muted">{formatTimestamp(tx.created_at)}</td>
+                <td className="px-4 py-2.5 whitespace-nowrap text-ink-muted">
+                  {(() => {
+                    const txHash = tx.payment_tx_hash ?? tx.contract_tx_hash
+                    const url = txHash ? explorerTxUrl(txHash) : null
+                    return url ? (
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-accent hover:underline"
+                      >
+                        View
+                      </a>
+                    ) : (
+                      '—'
+                    )
+                  })()}
+                </td>
               </tr>
             ))}
             {page.items.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-ink-muted">
+                <td colSpan={6} className="px-4 py-8 text-center text-ink-muted">
                   No transactions match these filters.
                 </td>
               </tr>

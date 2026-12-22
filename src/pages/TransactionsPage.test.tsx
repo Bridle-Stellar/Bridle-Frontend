@@ -66,4 +66,25 @@ describe('TransactionsPage: x402 payments', () => {
     renderWithProviders(<TransactionsPage />)
     expect(await screen.findAllByText('x402 · authorized, settled by the API')).toHaveLength(1)
   })
+
+  it('renders an explorer link for transactions with a tx hash', async () => {
+    mockBackend({
+      '/transactions': () =>
+        json({
+          items: [
+            tx({ id: 'with-hash', payment_tx_hash: 'deadbeef' }),
+            tx({ id: 'without-hash', payment_tx_hash: null, contract_tx_hash: null }),
+          ],
+          total: 2,
+          limit: 20,
+          offset: 0,
+        }),
+      '/transactions/stats': () => json({ by_destination: [], over_time: [] }),
+    })
+    renderWithProviders(<TransactionsPage />)
+    const link = await screen.findByRole('link', { name: 'View' })
+    expect(link).toHaveAttribute('href', 'https://stellar.expert/explorer/testnet/tx/deadbeef')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
 })
