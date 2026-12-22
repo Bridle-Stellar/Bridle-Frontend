@@ -80,9 +80,11 @@ Requires Node.js 22.12 or newer.
 ```bash
 npm install
 cp .env.example .env
-# edit .env — see below
+# edit .env — see below and docs/environment-variables.md
 npm run dev
 ```
+
+See the [environment variables reference](docs/environment-variables.md) for every `VITE_*` variable, its default, and its effect.
 
 ### Pointing at Bridle Backend
 
