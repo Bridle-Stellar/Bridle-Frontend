@@ -36,11 +36,22 @@ describe('csvCell', () => {
     expect(csvCell(null)).toBe('')
   })
 
-  it('stops text from running as a spreadsheet formula', () => {
-    expect(csvCell('=HYPERLINK("http://x")')).toBe(`"'=HYPERLINK(""http://x"")"`)
-    expect(csvCell('+1')).toBe("'+1")
-    expect(csvCell('-1')).toBe("'-1")
-    expect(csvCell('@SUM(A1)')).toBe("'@SUM(A1)")
+  it.each([
+    ['=', '=1+1', "'=1+1"],
+    ['= with quotes', '=HYPERLINK("http://x")', `"'=HYPERLINK(""http://x"")"`],
+    ['+', '+1+1', "'+1+1"],
+    ['+ with comma', "+cmd|' /C calc'!A0,1", `"'+cmd|' /C calc'!A0,1"`],
+    ['-', '-1-1', "'-1-1"],
+    ['@', '@SUM(A1)', "'@SUM(A1)"],
+    ['tab', '\t=1+1', "'\t=1+1"],
+    ['CR', '\r=1+1', `"'\r=1+1"`],
+  ])('neutralizes spreadsheet formula injection for leading %s', (_label, input, expected) => {
+    expect(csvCell(input)).toBe(expected)
+  })
+
+  it('does not prefix formula characters when they do not start the cell or for numeric values', () => {
+    expect(csvCell('a=b+c-d@e')).toBe('a=b+c-d@e')
+    expect(csvCell(-1)).toBe('-1')
   })
 })
 
@@ -92,6 +103,35 @@ describe('transactionsToCsv', () => {
 
   it('writes only a header when there is nothing to export', () => {
     expect(transactionsToCsv([])).toBe(`${TRANSACTION_CSV_COLUMNS.join(',')}\r\n`)
+  })
+
+  it('neutralizes malicious labels starting with =, +, -, or @ in exported rows', () => {
+    const csv = transactionsToCsv([
+      tx({ id: 'eq', agent: "=CMD|' /C calc'!A0", detail: '=HYPERLINK("https://evil.example","click")' }),
+      tx({ id: 'plus', agent: '+2+3', detail: '+IMPORTXML("https://evil.example","/")' }),
+      tx({ id: 'minus', agent: '-2+3', detail: '-1+1,with comma' }),
+      tx({ id: 'at', agent: '@SUM(1+1)', detail: '@SUM(A1:A2)' }),
+    ])
+    const lines = csv.trimEnd().split('\r\n')
+    expect(lines).toHaveLength(5)
+    const row = (line: string) => Object.fromEntries(TRANSACTION_CSV_COLUMNS.map((col, i) => [col, parseLine(line)[i]]))
+
+    expect(row(lines[1])).toMatchObject({
+      agent: "'=CMD|' /C calc'!A0",
+      detail: `'=HYPERLINK("https://evil.example","click")`,
+    })
+    expect(row(lines[2])).toMatchObject({
+      agent: "'+2+3",
+      detail: `'+IMPORTXML("https://evil.example","/")`,
+    })
+    expect(row(lines[3])).toMatchObject({
+      agent: "'-2+3",
+      detail: "'-1+1,with comma",
+    })
+    expect(row(lines[4])).toMatchObject({
+      agent: "'@SUM(1+1)",
+      detail: "'@SUM(A1:A2)",
+    })
   })
 })
 

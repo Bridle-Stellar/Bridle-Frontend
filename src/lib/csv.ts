@@ -46,7 +46,9 @@ export const TRANSACTION_CSV_COLUMNS = [
  * Transactions as CSV text. `amount` is an exact decimal string in whole
  * tokens (e.g. "12.5"), never a float; it is left empty for a token whose
  * decimals aren't verified, and `amount_raw_units` always has the exact
- * on-chain integer.
+ * on-chain integer. Every cell is escaped via {@link csvCell} so strings
+ * starting with `=`, `+`, `-`, `@`, tab, or CR are prefixed with `'` to
+ * neutralize spreadsheet formula injection.
  */
 export function transactionsToCsv(transactions: TransactionOut[]): string {
   const rows = transactions.map((tx) => [
