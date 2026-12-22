@@ -20,7 +20,7 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold text-ink">Settings</h1>
+      <h1 tabIndex={-1} className="text-lg font-semibold text-ink">Settings</h1>
 
       <Card title="Session">
         <div className="flex items-center justify-between gap-3 text-sm">

@@ -26,18 +26,20 @@ export function PolicyPage() {
     if (searchParams.has('fix')) setSearchParams({}, { replace: true })
   }, [searchParams, setSearchParams])
 
-  if (policy.isLoading) return <LoadingState label="Loading policy…" />
-  if (policy.isError) return <ErrorState message={describeError(policy.error)} onRetry={() => policy.refetch()} />
-  if (!policy.data) return null
-  if (!policy.data.available) return <PolicyUnavailableNotice />
-  if (!address) return null
+  const heading = <h1 tabIndex={-1} className="text-lg font-semibold text-ink">Policy</h1>
+
+  if (policy.isLoading) return <>{heading}<LoadingState label="Loading policy…" /></>
+  if (policy.isError) return <>{heading}<ErrorState message={describeError(policy.error)} onRetry={() => policy.refetch()} /></>
+  if (!policy.data) return heading
+  if (!policy.data.available) return <>{heading}<PolicyUnavailableNotice /></>
+  if (!address) return heading
 
   const state = policy.data.data
   const errorMessage = mutation.isError ? describeError(mutation.error) : null
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold text-ink">Policy</h1>
+      {heading}
 
       <AmountLimitCard
         title="Daily cap"

@@ -21,15 +21,18 @@ export function OverviewPage() {
   const policy = usePolicyState()
   const agentSpend = useAgentSpendToday()
 
-  if (summary.isLoading) return <LoadingState label="Loading overview…" />
+  const heading = <h1 tabIndex={-1} className="text-lg font-semibold text-ink">Overview</h1>
+
+  if (summary.isLoading) return <>{heading}<LoadingState label="Loading overview…" /></>
   if (summary.isError || !summary.data) {
-    return <ErrorState message={describeError(summary.error)} onRetry={() => summary.refetch()} />
+    return <>{heading}<ErrorState message={describeError(summary.error)} onRetry={() => summary.refetch()} /></>
   }
 
   const looksUnconfigured = policy.data?.available && policy.data.data.daily_cap === '0' && policy.data.data.allowlist.length === 0
 
   return (
     <div className="space-y-4">
+      {heading}
       {policy.isError ? (
         <ErrorState message="Couldn't check the emergency-stop state." onRetry={() => policy.refetch()} />
       ) : (
