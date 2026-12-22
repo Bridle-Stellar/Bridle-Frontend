@@ -1,7 +1,12 @@
 /** Saves text as a file through the browser's normal download flow. Nothing leaves the browser. */
-export function downloadTextFile(filename: string, text: string, mimeType = 'text/csv;charset=utf-8'): void {
-  // The byte-order mark makes Excel read the file as UTF-8.
-  const blob = new Blob(['﻿', text], { type: mimeType })
+export function downloadTextFile(
+  filename: string,
+  text: string,
+  mimeType = 'text/csv;charset=utf-8',
+  { byteOrderMark = true }: { byteOrderMark?: boolean } = {},
+): void {
+  // The byte-order mark makes Excel read the file as UTF-8. Strict JSON parsers reject it.
+  const blob = new Blob(byteOrderMark ? ['\uFEFF', text] : [text], { type: mimeType })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
