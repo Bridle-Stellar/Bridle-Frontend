@@ -61,6 +61,18 @@ export interface TransactionListParams {
   offset?: number
 }
 
+export interface AgentSpendSummary {
+  agent: string | null
+  /** Smallest-unit amount (integer or decimal string). */
+  total_spent: number | string
+  payment_count: number
+}
+
+export interface SpendSummaryParams {
+  start_date?: string
+  end_date?: string
+}
+
 export interface SpendSummary {
   period_start: string
   period_end: string
@@ -68,6 +80,8 @@ export interface SpendSummary {
   total_spent: number
   cap: number
   remaining: number
+  /** Per-agent approved totals for the requested range, when provided by the backend. */
+  by_agent?: AgentSpendSummary[]
 }
 
 export interface DestinationSpend {

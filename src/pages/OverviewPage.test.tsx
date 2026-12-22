@@ -1,7 +1,8 @@
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { json, mockBackend, mockBackendDown } from '../test/mockFetch'
-import { policy, summary, tx } from '../test/fixtures'
+import { AGENT, policy, summary, tx } from '../test/fixtures'
 import { renderWithProviders } from '../test/renderWithProviders'
 import { OverviewPage } from './OverviewPage'
 
@@ -126,5 +127,58 @@ describe('OverviewPage: blocked-payment shortcut and spend by agent', () => {
     )
     renderWithProviders(<OverviewPage />)
     expect(await screen.findByText(/Counted from the 1 most recent of 250 approved payments today, so these totals may be low/)).toBeInTheDocument()
+  })
+
+  it('loads per-agent totals for a chosen range from the backend summary endpoint', async () => {
+    const user = userEvent.setup()
+    const fetchSpy = mockBackend(
+      happyRoutes({
+        '/transactions/summary': (url: URL) => {
+          if (url.searchParams.has('start_date')) {
+            return json(
+              summary({
+                total_spent: 800_000_000,
+                by_agent: [{ agent: AGENT, total_spent: '800000000', payment_count: 5 }],
+              }),
+            )
+          }
+          return json(summary())
+        },
+      }),
+    )
+
+    renderWithProviders(<OverviewPage />)
+    await screen.findByRole('heading', { name: 'Spent today, by agent' })
+
+    await user.click(screen.getByRole('button', { name: '7 days' }))
+
+    const card = (await screen.findByRole('heading', { name: 'Spent in last 7 days, by agent' })).closest('section')!
+    expect(await screen.findByText('5 payments')).toBeInTheDocument()
+    expect(card).toHaveTextContent('80 XLM')
+    expect(card).toHaveTextContent('100% of total')
+
+    const rangeCall = fetchSpy.mock.calls
+      .map(([input]) => new URL(String(input)))
+      .find((url) => url.pathname === '/transactions/summary' && url.searchParams.has('start_date'))
+    expect(rangeCall).toBeDefined()
+    expect(rangeCall?.searchParams.get('end_date')).toMatch(/T00:00:00\.000Z$/)
+  })
+
+  it('shows an error state with retry when the range summary endpoint fails', async () => {
+    const user = userEvent.setup()
+    mockBackend(
+      happyRoutes({
+        '/transactions/summary': (url: URL) =>
+          url.searchParams.has('start_date') ? json({ detail: 'Internal Server Error' }, 500) : json(summary()),
+      }),
+    )
+
+    renderWithProviders(<OverviewPage />)
+    await screen.findByRole('heading', { name: 'Spent today, by agent' })
+
+    await user.click(screen.getByRole('button', { name: '30 days' }))
+
+    expect(await screen.findByText(/Bridle Backend ran into a problem/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 })

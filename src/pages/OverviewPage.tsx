@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AgentSpendCard } from '../components/overview/AgentSpendCard'
 import { KillSwitchBanner } from '../components/overview/KillSwitchBanner'
@@ -6,20 +7,23 @@ import { RecentActivityList } from '../components/overview/RecentActivityList'
 import { SpendProgressCard } from '../components/overview/SpendProgressCard'
 import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
+import { useAgentSpendRange } from '../hooks/useAgentSpendRange'
 import { useAgentSpendToday } from '../hooks/useAgentSpendToday'
 import { useLastRejection } from '../hooks/useLastRejection'
 import { usePolicyState } from '../hooks/usePolicy'
 import { useSpendSummary } from '../hooks/useSpendSummary'
 import { useRecentTransactions } from '../hooks/useTransactions'
-import { spendByAgent } from '../lib/agentSpend'
+import { spendByAgent, spendByAgentFromSummary, type AgentSpendRange } from '../lib/agentSpend'
 import { describeError } from '../lib/userMessage'
 
 export function OverviewPage() {
+  const [agentRange, setAgentRange] = useState<AgentSpendRange>('today')
   const summary = useSpendSummary()
   const recent = useRecentTransactions()
   const lastRejection = useLastRejection()
   const policy = usePolicyState()
   const agentSpend = useAgentSpendToday()
+  const agentRangeSummary = useAgentSpendRange(agentRange, { enabled: agentRange !== 'today' })
 
   if (summary.isLoading) return <LoadingState label="Loading overview…" />
   if (summary.isError || !summary.data) {
@@ -27,6 +31,19 @@ export function OverviewPage() {
   }
 
   const looksUnconfigured = policy.data?.available && policy.data.data.daily_cap === '0' && policy.data.data.allowlist.length === 0
+  const registeredAgents = policy.data?.available ? policy.data.data.agents : []
+  const isTodayRange = agentRange === 'today'
+  const todayHasSummaryByAgent = isTodayRange && summary.data.by_agent !== undefined
+
+  const agentRows = isTodayRange
+    ? todayHasSummaryByAgent
+      ? spendByAgentFromSummary(summary.data.by_agent!, registeredAgents)
+      : spendByAgent(agentSpend.transactions, registeredAgents)
+    : spendByAgentFromSummary(agentRangeSummary.data?.by_agent ?? [], registeredAgents)
+
+  const agentCardLoading = isTodayRange ? !todayHasSummaryByAgent && agentSpend.isLoading : agentRangeSummary.isLoading
+  const agentCardError = isTodayRange ? (!todayHasSummaryByAgent && agentSpend.isError ? agentSpend.error : undefined) : agentRangeSummary.isError ? agentRangeSummary.error : undefined
+  const handleAgentCardRetry = isTodayRange ? () => agentSpend.refetch() : () => agentRangeSummary.refetch()
 
   return (
     <div className="space-y-4">
@@ -51,21 +68,22 @@ export function OverviewPage() {
         {lastRejection.isLoading ? <LoadingState label="Checking for blocked payments…" /> : <LastRejectionCard transaction={lastRejection.data} />}
       </div>
 
-      {policy.data?.available &&
-        (agentSpend.isLoading ? (
-          <LoadingState label="Adding up spend by agent…" />
-        ) : agentSpend.isError ? (
-          <ErrorState message={describeError(agentSpend.error)} onRetry={() => agentSpend.refetch()} />
-        ) : (
-          <AgentSpendCard
-            rows={spendByAgent(agentSpend.transactions, policy.data.data.agents)}
-            token={summary.data.token}
-            cap={summary.data.cap}
-            truncated={agentSpend.truncated}
-            countedPayments={agentSpend.transactions.length}
-            totalPayments={agentSpend.totalApprovedToday}
-          />
-        ))}
+      {policy.data?.available && (
+        <AgentSpendCard
+          rows={agentRows}
+          token={isTodayRange ? summary.data.token : (agentRangeSummary.data?.token ?? summary.data.token)}
+          cap={summary.data.cap}
+          truncated={!todayHasSummaryByAgent && agentSpend.truncated}
+          countedPayments={agentSpend.transactions.length}
+          totalPayments={agentSpend.totalApprovedToday}
+          range={agentRange}
+          onRangeChange={setAgentRange}
+          isLoading={agentCardLoading}
+          error={agentCardError}
+          onRetry={handleAgentCardRetry}
+          rangeTotal={isTodayRange ? undefined : agentRangeSummary.data?.total_spent}
+        />
+      )}
 
       {recent.isLoading ? (
         <LoadingState label="Loading recent activity…" />

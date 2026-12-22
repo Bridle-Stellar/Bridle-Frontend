@@ -1,6 +1,7 @@
 import { apiGet } from './client'
 import type {
   SpendSummary,
+  SpendSummaryParams,
   StatsParams,
   StatsResponse,
   TransactionListParams,
@@ -16,8 +17,8 @@ export function getTransaction(id: string): Promise<TransactionOut> {
   return apiGet<TransactionOut>(`/transactions/${encodeURIComponent(id)}`)
 }
 
-export function getSpendSummary(): Promise<SpendSummary> {
-  return apiGet<SpendSummary>('/transactions/summary')
+export function getSpendSummary(params: SpendSummaryParams = {}): Promise<SpendSummary> {
+  return apiGet<SpendSummary>('/transactions/summary', { ...params })
 }
 
 export function getStats(params: StatsParams = {}): Promise<StatsResponse> {

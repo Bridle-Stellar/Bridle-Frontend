@@ -12,6 +12,7 @@
 import Decimal from 'decimal.js'
 import { ApiError } from '../api/client'
 import type {
+  AgentSpendSummary,
   AllowlistEntry,
   DestinationSpend,
   PaymentStatus,
@@ -180,15 +181,38 @@ function spendToday(s: DemoState, now: Date) {
   return { start, spent, cap, remaining }
 }
 
-function summary(s: DemoState, now: Date): SpendSummary {
-  const { start, spent, cap, remaining } = spendToday(s, now)
+function summary(s: DemoState, now: Date, query?: URLSearchParams): SpendSummary {
+  const hasRange = Boolean(query?.get('start_date') || query?.get('end_date'))
+  const start = startOfUtcDay(now)
+  const cap = new Decimal(s.policy.daily_cap)
+
+  const matching = hasRange
+    ? filterByDate(s.transactions, query!).filter((tx) => tx.status === 'approved')
+    : s.transactions.filter((tx) => tx.status === 'approved' && new Date(tx.created_at) >= start)
+
+  const spent = sumAmounts(matching)
+  const remaining = Decimal.max(cap.minus(spent), 0)
+
+  const byAgentMap = new Map<string | null, { total: Decimal; count: number }>()
+  for (const tx of matching) {
+    const key = tx.agent ?? null
+    const row = byAgentMap.get(key) ?? { total: new Decimal(0), count: 0 }
+    byAgentMap.set(key, { total: row.total.plus(tx.amount), count: row.count + 1 })
+  }
+  const by_agent: AgentSpendSummary[] = [...byAgentMap.entries()].map(([agent, row]) => ({
+    agent,
+    total_spent: row.total.toFixed(0),
+    payment_count: row.count,
+  }))
+
   return {
-    period_start: start.toISOString(),
-    period_end: new Date(start.getTime() + DAY_MS).toISOString(),
+    period_start: query?.get('start_date') ?? start.toISOString(),
+    period_end: query?.get('end_date') ?? new Date(start.getTime() + DAY_MS).toISOString(),
     token: TOKEN,
     total_spent: spent.toNumber(),
     cap: cap.toNumber(),
     remaining: remaining.toNumber(),
+    by_agent,
   }
 }
 
@@ -307,7 +331,7 @@ export async function demoRequest<T>(path: string, init?: RequestInit): Promise<
 
   if (method === 'GET') {
     if (route === '/policy') return policyState(s, now) as T
-    if (route === '/transactions/summary') return summary(s, now) as T
+    if (route === '/transactions/summary') return summary(s, now, url.searchParams) as T
     if (route === '/transactions/stats') return stats(s, url.searchParams) as T
     if (route === '/transactions') return listTransactions(s, url.searchParams) as T
     if (route.startsWith('/transactions/')) {

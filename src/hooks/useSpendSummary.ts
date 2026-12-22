@@ -12,7 +12,7 @@ const SPEND_SUMMARY_REFETCH_INTERVAL_MS = 5_000
 export function useSpendSummary() {
   return useQuery({
     queryKey: queryKeys.spendSummary,
-    queryFn: getSpendSummary,
+    queryFn: () => getSpendSummary(),
     refetchInterval: SPEND_SUMMARY_REFETCH_INTERVAL_MS,
     staleTime: 2_000,
   })
