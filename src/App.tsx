@@ -10,6 +10,7 @@ import { DEMO_MODE } from './demo/demoMode'
 import { isRetryable } from './lib/userMessage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { OverviewPage } from './pages/OverviewPage'
+import { PolicyEventsPage } from './pages/PolicyEventsPage'
 import { PolicyPage } from './pages/PolicyPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { TransactionsPage } from './pages/TransactionsPage'
@@ -40,6 +41,7 @@ function AuthGate() {
         <Route index element={<OverviewPage />} />
         <Route path="transactions" element={<TransactionsPage />} />
         <Route path="policy" element={<PolicyPage />} />
+        <Route path="policy/events" element={<PolicyEventsPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="onboarding" element={<OnboardingPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
