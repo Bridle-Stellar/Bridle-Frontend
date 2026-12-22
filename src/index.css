@@ -45,8 +45,38 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-paper: #14161c;
+  --color-paper-muted: #1b1e26;
+  --color-ink: #eef0f4;
+  --color-ink-muted: #9aa1b0;
+  --color-border: #2b2f3a;
+
+  --color-accent: #7c92ff;
+  --color-accent-hover: #97a8ff;
+  --color-accent-soft: #232a4a;
+
+  --color-healthy: #4fcf94;
+  --color-healthy-soft: #103426;
+  --color-warning: #e8a83c;
+  --color-warning-soft: #3a2c10;
+  --color-blocked: #f2707f;
+  --color-blocked-soft: #3a1620;
+
+  --color-on-accent: #14161c;
+  --color-on-healthy: #14161c;
+  --color-on-warning: #14161c;
+  --color-on-blocked: #14161c;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
 
     --color-paper: #14161c;

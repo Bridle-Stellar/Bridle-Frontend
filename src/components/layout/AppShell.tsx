@@ -4,6 +4,7 @@ import { DEMO_MODE } from '../../demo/demoMode'
 import { shortenAddress } from '../../lib/format'
 import { AlertBanners } from './AlertBanners'
 import { NetworkChip } from './NetworkChip'
+import { ThemeToggle } from './ThemeToggle'
 import { WalletNotices } from './WalletNotices'
 
 const NAV_ITEMS = [
@@ -37,17 +38,20 @@ export function AppShell() {
               ))}
             </nav>
           </div>
-          {address && (
-            <div className="flex items-center gap-3">
-              <NetworkChip walletPassphrase={networkPassphrase} />
-              <span className="rounded-full bg-paper-muted px-2.5 py-1 font-mono text-xs text-ink-muted" title={address}>
-                {DEMO_MODE ? `Demo wallet ${shortenAddress(address)}` : shortenAddress(address)}
-              </span>
-              <button type="button" onClick={disconnect} className="text-sm font-medium text-ink-muted hover:text-ink">
-                Disconnect
-              </button>
-            </div>
-          )}
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            {address && (
+              <>
+                <NetworkChip walletPassphrase={networkPassphrase} />
+                <span className="rounded-full bg-paper-muted px-2.5 py-1 font-mono text-xs text-ink-muted" title={address}>
+                  {DEMO_MODE ? `Demo wallet ${shortenAddress(address)}` : shortenAddress(address)}
+                </span>
+                <button type="button" onClick={disconnect} className="text-sm font-medium text-ink-muted hover:text-ink">
+                  Disconnect
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
