@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useWallet } from '../../context/walletState'
 import { DEMO_MODE } from '../../demo/demoMode'
 import { shortenAddress } from '../../lib/format'
@@ -13,8 +14,32 @@ const NAV_ITEMS = [
   { to: '/settings', label: 'Settings', end: false },
 ]
 
+const PAGE_TITLES: Record<string, string> = {
+  '/': 'Overview',
+  '/transactions': 'Transaction history',
+  '/policy': 'Policy',
+  '/settings': 'Settings',
+  '/onboarding': 'Set up policy',
+}
+
 export function AppShell() {
   const { address, networkPassphrase, disconnect } = useWallet()
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    const title = PAGE_TITLES[pathname] ?? PAGE_TITLES['/']
+    document.title = `${DEMO_MODE ? '[Demo] ' : ''}${title} | Bridle`
+
+    const main = document.querySelector('main')
+    const heading = main?.querySelector('h1')
+    const activeElement = document.activeElement
+    const focusAlreadyManaged =
+      activeElement instanceof HTMLElement &&
+      (activeElement.matches('input, textarea, select') || activeElement.closest('[role="dialog"]') !== null)
+    if (heading && !focusAlreadyManaged) {
+      heading.focus()
+    }
+  }, [pathname])
 
   return (
     <div className="min-h-screen">

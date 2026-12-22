@@ -29,7 +29,7 @@ export function TransactionsPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h1 className="text-lg font-semibold text-ink">Transaction history</h1>
+        <h1 tabIndex={-1} className="text-lg font-semibold text-ink">Transaction history</h1>
         <ExportCsvButton filters={filters} />
       </div>
 
