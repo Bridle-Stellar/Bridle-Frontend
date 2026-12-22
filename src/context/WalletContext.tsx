@@ -13,28 +13,28 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [locked, setLocked] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  // Latest address, readable from the watcher callback without re-subscribing.
   const addressRef = useRef<string | null>(null)
-  useEffect(() => {
-    addressRef.current = address
-  }, [address])
+  const sessionRef = useRef(0)
 
   useEffect(() => {
     let cancelled = false
+    const session = sessionRef.current
     getConnectedWallet()
       .then((wallet) => {
-        if (cancelled) return
+        if (cancelled || session !== sessionRef.current) return
         if (wallet) {
+          addressRef.current = wallet.address
           setAddress(wallet.address)
           setNetwork(wallet.network)
           setNetworkPassphrase(wallet.networkPassphrase)
           setStatus('connected')
         } else {
+          addressRef.current = null
           setStatus('disconnected')
         }
       })
       .catch(() => {
-        if (!cancelled) setStatus('disconnected')
+        if (!cancelled && session === sessionRef.current) setStatus('disconnected')
       })
     return () => {
       cancelled = true
@@ -47,7 +47,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const connected = status === 'connected'
   useEffect(() => {
     if (!connected) return
-    return watchWallet((change) => {
+    let active = true
+    const session = sessionRef.current
+    const stopWatching = watchWallet((change) => {
+      if (!active || session !== sessionRef.current) return
       if (change.unavailable) {
         setLocked(true)
         return
@@ -64,19 +67,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       addressRef.current = change.address
       setAddress(change.address)
     })
+    return () => {
+      active = false
+      stopWatching()
+    }
   }, [connected])
 
   const connect = useCallback(async () => {
+    const session = ++sessionRef.current
     setStatus('connecting')
     setError(null)
     try {
       const wallet = await connectWallet()
+      if (session !== sessionRef.current) return
+      addressRef.current = wallet.address
       setAddress(wallet.address)
       setNetwork(wallet.network)
       setNetworkPassphrase(wallet.networkPassphrase)
       setLocked(false)
       setStatus('connected')
     } catch (err) {
+      if (session !== sessionRef.current) return
       if (err instanceof FreighterNotInstalledError) {
         setStatus('not-installed')
       } else {
@@ -90,6 +101,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // Freighter has no programmatic "revoke" call in freighter-api 6.0.1 —
     // this only clears this app's own session. Fully cutting access requires
     // revoking the site in the Freighter extension itself (surfaced in Settings).
+    sessionRef.current += 1
+    addressRef.current = null
     setAddress(null)
     setNetwork(null)
     setNetworkPassphrase(null)
