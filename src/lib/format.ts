@@ -1,3 +1,5 @@
+import { stripUntrustedCharacters } from './untrustedText'
+
 const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -36,6 +38,7 @@ export function formatTimeOnly(iso: string): string {
 }
 
 export function shortenAddress(address: string, lead = 5, trail = 5): string {
-  if (address.length <= lead + trail + 1) return address
-  return `${address.slice(0, lead)}…${address.slice(-trail)}`
+  const clean = stripUntrustedCharacters(address)
+  if (clean.length <= lead + trail + 1) return clean
+  return `${clean.slice(0, lead)}…${clean.slice(-trail)}`
 }

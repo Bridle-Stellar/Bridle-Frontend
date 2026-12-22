@@ -2,6 +2,7 @@ import type { TransactionOut } from '../api/types'
 import { toDisplayAmount, toRawUnits } from './decimal'
 import { describeRejection } from './rejectionReasons'
 import { isKnownToken } from './tokens'
+import { sanitizeText } from './untrustedText'
 
 /**
  * One CSV cell (RFC 4180). Text that a spreadsheet would run as a formula
@@ -51,19 +52,19 @@ export const TRANSACTION_CSV_COLUMNS = [
 export function transactionsToCsv(transactions: TransactionOut[]): string {
   const rows = transactions.map((tx) => [
     toUtcIso(tx.created_at),
-    tx.id,
-    tx.status,
+    sanitizeText(tx.id, 128),
+    sanitizeText(tx.status, 32),
     isKnownToken(tx.token) ? toDisplayAmount(tx.amount, tx.token) : '',
-    tx.token,
+    sanitizeText(tx.token, 128),
     toRawUnits(tx.amount),
-    tx.destination,
-    tx.agent,
-    tx.rejection_reason,
+    sanitizeText(tx.destination, 80),
+    sanitizeText(tx.agent ?? '', 80),
+    sanitizeText(tx.rejection_reason ?? '', 64),
     tx.status === 'rejected' ? describeRejection(tx.rejection_reason) : '',
-    tx.detail,
-    tx.payment_tx_hash,
-    tx.contract_tx_hash,
-    tx.source,
+    sanitizeText(tx.detail ?? '', 512),
+    sanitizeText(tx.payment_tx_hash ?? '', 128),
+    sanitizeText(tx.contract_tx_hash ?? '', 128),
+    sanitizeText(tx.source, 32),
   ])
   return [TRANSACTION_CSV_COLUMNS as readonly string[], ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
 }

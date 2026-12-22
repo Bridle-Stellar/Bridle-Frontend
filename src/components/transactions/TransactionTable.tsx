@@ -6,6 +6,7 @@ import { MoneyAmount } from '../common/MoneyAmount'
 import { StatusPill } from '../common/StatusPill'
 import { X402Badge } from '../common/X402Badge'
 import { isX402Payment } from '../../lib/x402'
+import { sanitizeText } from '../../lib/untrustedText'
 
 export function TransactionTable({ page, onPageChange }: { page: TransactionPage; onPageChange: (offset: number) => void }) {
   const from = page.total === 0 ? 0 : page.offset + 1
@@ -36,7 +37,7 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
                 <td className="px-4 py-2.5 font-medium text-ink">
                   <MoneyAmount amount={tx.amount} token={tx.token} />
                 </td>
-                <td className="px-4 py-2.5 font-mono text-xs text-ink-muted" title={isX402Payment(tx) ? `x402 merchant ${tx.destination}` : tx.destination}>
+                <td className="px-4 py-2.5 font-mono text-xs text-ink-muted" title={isX402Payment(tx) ? `x402 merchant ${sanitizeText(tx.destination, 80)}` : sanitizeText(tx.destination, 80)}>
                   {shortenAddress(tx.destination, 6, 6)}
                 </td>
                 <td className="px-4 py-2.5 text-ink-muted">
