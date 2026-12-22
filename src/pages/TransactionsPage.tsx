@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
 import { ExportCsvButton } from '../components/transactions/ExportCsvButton'
+import { FilterSummaryBar } from '../components/transactions/FilterSummaryBar'
 import { SpendOverTimeChart } from '../components/transactions/SpendOverTimeChart'
 import { TransactionFilters, type FilterState } from '../components/transactions/TransactionFilters'
 import { TransactionTable } from '../components/transactions/TransactionTable'
@@ -48,7 +49,12 @@ export function TransactionsPage() {
       ) : transactions.isError ? (
         <ErrorState message={describeError(transactions.error)} onRetry={() => transactions.refetch()} />
       ) : (
-        transactions.data && <TransactionTable page={transactions.data} onPageChange={setOffset} />
+        transactions.data && (
+          <>
+            <FilterSummaryBar page={transactions.data} />
+            <TransactionTable page={transactions.data} onPageChange={setOffset} />
+          </>
+        )
       )}
     </div>
   )

@@ -25,6 +25,15 @@ describe('TransactionsPage', () => {
     expect(screen.getByText("This destination hasn't been approved yet, so the payment was blocked.")).toBeInTheDocument()
   })
 
+  it('shows the filter summary bar with total count and page approved spend', async () => {
+    mockBackend(routes())
+    renderWithProviders(<TransactionsPage />)
+    // routes() returns total=2; one approved tx at 125_000_000 stroops = 12.5 XLM
+    expect(await screen.findByTestId('filter-summary')).toBeInTheDocument()
+    expect(screen.getByTestId('filter-summary')).toHaveTextContent('2 transactions matched')
+    expect(screen.getByTestId('filter-summary')).toHaveTextContent('12.5 XLM')
+  })
+
   it('sends the chosen filters to the backend and resets to the first page', async () => {
     const user = userEvent.setup()
     const fetchSpy = mockBackend(routes(45))
@@ -49,6 +58,7 @@ describe('TransactionsPage', () => {
     renderWithProviders(<TransactionsPage />)
     expect(await screen.findByText('No transactions match these filters.')).toBeInTheDocument()
     expect(screen.getByText('No results')).toBeInTheDocument()
+    expect(screen.queryByTestId('filter-summary')).not.toBeInTheDocument()
   })
 })
 
