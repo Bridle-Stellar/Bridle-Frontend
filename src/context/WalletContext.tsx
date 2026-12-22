@@ -2,8 +2,11 @@ import type { ReactNode } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { connectWallet, FreighterNotInstalledError, getConnectedWallet, watchWallet } from '../lib/freighter'
 import { shortenAddress } from '../lib/format'
+import { IDLE_WARNING_MS, readIdleTimeoutMinutes, writeIdleTimeoutMinutes } from '../lib/idleTimeout'
 import { describeError } from '../lib/userMessage'
 import { WalletContext, type WalletContextValue, type WalletStatus } from './walletState'
+
+const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'mousemove', 'scroll', 'touchstart'] as const
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<WalletStatus>('checking')
@@ -13,6 +16,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [locked, setLocked] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [idleTimeoutMinutes, setIdleTimeoutMinutesState] = useState<number | null>(() => readIdleTimeoutMinutes())
+  const [idleWarningSeconds, setIdleWarningSeconds] = useState<number | null>(null)
+  const resetIdleTimerRef = useRef<() => void>(() => {})
   // Latest address, readable from the watcher callback without re-subscribing.
   const addressRef = useRef<string | null>(null)
   useEffect(() => {
@@ -95,14 +101,123 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setNetworkPassphrase(null)
     setLocked(false)
     setNotice(null)
+    setIdleWarningSeconds(null)
     setStatus('disconnected')
   }, [])
+
+  const setIdleTimeoutMinutes = useCallback((minutes: number | null) => {
+    writeIdleTimeoutMinutes(minutes)
+    setIdleTimeoutMinutesState(minutes)
+    setIdleWarningSeconds(null)
+  }, [])
+
+  const stayConnected = useCallback(() => {
+    resetIdleTimerRef.current()
+  }, [])
+
+  // Automatically clear the UI wallet state after a period of inactivity,
+  // showing a countdown warning beforehand. Does not affect Freighter itself.
+  useEffect(() => {
+    if (!connected || idleTimeoutMinutes === null || idleTimeoutMinutes <= 0) {
+      resetIdleTimerRef.current = () => {}
+      return
+    }
+
+    const timeoutMs = idleTimeoutMinutes * 60_000
+    const warningMs = Math.min(IDLE_WARNING_MS, Math.floor(timeoutMs / 2))
+    const warningDelayMs = Math.max(0, timeoutMs - warningMs)
+
+    let warningTimer: ReturnType<typeof setTimeout> | undefined
+    let disconnectTimer: ReturnType<typeof setTimeout> | undefined
+    let countdownInterval: ReturnType<typeof setInterval> | undefined
+    let inWarning = false
+
+    const clearTimers = () => {
+      if (warningTimer !== undefined) clearTimeout(warningTimer)
+      if (disconnectTimer !== undefined) clearTimeout(disconnectTimer)
+      if (countdownInterval !== undefined) clearInterval(countdownInterval)
+      warningTimer = undefined
+      disconnectTimer = undefined
+      countdownInterval = undefined
+    }
+
+    const scheduleTimers = () => {
+      clearTimers()
+      inWarning = false
+      setIdleWarningSeconds(null)
+
+      warningTimer = setTimeout(() => {
+        inWarning = true
+        let remaining = Math.ceil(warningMs / 1000)
+        setIdleWarningSeconds(remaining)
+        countdownInterval = setInterval(() => {
+          remaining = Math.max(0, remaining - 1)
+          setIdleWarningSeconds(remaining)
+        }, 1000)
+      }, warningDelayMs)
+
+      disconnectTimer = setTimeout(() => {
+        clearTimers()
+        disconnect()
+      }, timeoutMs)
+    }
+
+    const handleActivity = () => {
+      if (!inWarning) scheduleTimers()
+    }
+
+    resetIdleTimerRef.current = scheduleTimers
+    scheduleTimers()
+
+    for (const eventName of ACTIVITY_EVENTS) {
+      window.addEventListener(eventName, handleActivity, { passive: true })
+    }
+
+    return () => {
+      clearTimers()
+      resetIdleTimerRef.current = () => {}
+      setIdleWarningSeconds(null)
+      for (const eventName of ACTIVITY_EVENTS) {
+        window.removeEventListener(eventName, handleActivity)
+      }
+    }
+  }, [connected, idleTimeoutMinutes, disconnect])
 
   const dismissNotice = useCallback(() => setNotice(null), [])
 
   const value = useMemo<WalletContextValue>(
-    () => ({ status, address, network, networkPassphrase, error, locked, notice, dismissNotice, connect, disconnect }),
-    [status, address, network, networkPassphrase, error, locked, notice, dismissNotice, connect, disconnect],
+    () => ({
+      status,
+      address,
+      network,
+      networkPassphrase,
+      error,
+      locked,
+      notice,
+      dismissNotice,
+      idleTimeoutMinutes,
+      setIdleTimeoutMinutes,
+      idleWarningSeconds,
+      stayConnected,
+      connect,
+      disconnect,
+    }),
+    [
+      status,
+      address,
+      network,
+      networkPassphrase,
+      error,
+      locked,
+      notice,
+      dismissNotice,
+      idleTimeoutMinutes,
+      setIdleTimeoutMinutes,
+      idleWarningSeconds,
+      stayConnected,
+      connect,
+      disconnect,
+    ],
   )
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>
