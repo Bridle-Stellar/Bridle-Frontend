@@ -9,7 +9,8 @@ import { WalletNotices } from './WalletNotices'
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true },
   { to: '/transactions', label: 'Transactions', end: false },
-  { to: '/policy', label: 'Policy', end: false },
+  { to: '/policy', label: 'Policy', end: true },
+  { to: '/policy/events', label: 'Policy history', end: false },
   { to: '/settings', label: 'Settings', end: false },
 ]
 

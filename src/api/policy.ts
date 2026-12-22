@@ -4,6 +4,8 @@ import type {
   AddAgentRequest,
   AddAllowlistEntryRequest,
   KillSwitchRequest,
+  PolicyEventListParams,
+  PolicyEventPage,
   PolicyState,
   RemoveAgentRequest,
   RemoveAllowlistEntryRequest,
@@ -98,6 +100,10 @@ export function buildRemoveAgentTx(payload: RemoveAgentRequest): Promise<Unsigne
 
 export function buildKillSwitchTx(payload: KillSwitchRequest): Promise<UnsignedTransactionEnvelope> {
   return apiPost<UnsignedTransactionEnvelope>('/policy/kill-switch', payload)
+}
+
+export function listPolicyEvents(params: PolicyEventListParams = {}): Promise<PolicyEventPage> {
+  return apiGet<PolicyEventPage>('/policy/events', { ...params })
 }
 
 export function buildTransferOwnershipTx(payload: TransferOwnershipRequest): Promise<UnsignedTransactionEnvelope> {

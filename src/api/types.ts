@@ -192,3 +192,41 @@ export interface PolicyState {
   /** 0.2+: when Bridle Backend read these values from the chain. */
   fetched_at?: string
 }
+
+export type PolicyEventType =
+  | 'daily_cap_updated'
+  | 'per_call_max_updated'
+  | 'allowlist_added'
+  | 'allowlist_removed'
+  | 'agent_added'
+  | 'agent_removed'
+  | 'kill_switch_toggled'
+  | 'ownership_transferred'
+  | (string & {})
+
+export interface PolicyEventOut {
+  id: string
+  event_type: PolicyEventType
+  /** Stellar address of the owner/actor who made the change. */
+  actor: string
+  /** Token address or 'native' for amount-related events. */
+  token?: string
+  /** Previous value (smallest-unit integer string for amounts, address, or boolean string). */
+  old_value: string | null
+  /** New value (smallest-unit integer string for amounts, address, or boolean string). */
+  new_value: string | null
+  tx_hash: string | null
+  created_at: string
+}
+
+export interface PolicyEventPage {
+  items: PolicyEventOut[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface PolicyEventListParams {
+  limit?: number
+  offset?: number
+}
