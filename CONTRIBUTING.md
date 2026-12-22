@@ -39,6 +39,10 @@ npm audit --audit-level=high
 
 ### Tests
 
+See [docs/TESTING.md](docs/TESTING.md) for a guide to choosing the right test
+type, running each suite, and using the fixtures and `fetch` mocks in
+`src/test/`.
+
 - **The coverage floor only goes up.** The thresholds in `vite.config.ts`
   (`test.coverage.thresholds`) fail CI if coverage drops. If your PR raises
   coverage, raise the thresholds to just under the new numbers in the same
