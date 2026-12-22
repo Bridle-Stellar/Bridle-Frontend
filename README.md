@@ -271,6 +271,22 @@ ever goes up (see CONTRIBUTING.md).
   `src/lib/freighter.ts` — inert in real builds; a real extension can't
   run in a headless test browser).
 
+### CI coverage reports and badges
+
+On every CI run, `scripts/generate-coverage-badge.mjs` reads the measured
+totals from `coverage/coverage-summary.json` (no static placeholder) and
+publishes:
+
+- **GitHub Actions step summary** — a table of measured `lines`,
+  `statements`, `branches`, and `functions` percentages on the workflow run
+  page.
+- **`coverage` workflow artifact** (retained 14 days) — the full HTML
+  report (`coverage/index.html`) alongside generated badges reflecting the
+  measured `lines` percentage: a shields.io endpoint JSON
+  (`coverage/coverage-badge.json`) and a standalone SVG
+  (`coverage/coverage-badge.svg`). Badge colours reflect the measured value
+  and do not add any extra pass/fail threshold beyond `vite.config.ts`.
+
 ## Project structure
 
 ```
@@ -283,7 +299,7 @@ src/
   pages/        Screen-level components wired to hooks
   demo/         Demo-mode flag and in-memory mock backend (demo builds only)
 e2e/            Playwright tests
-scripts/        Screenshot capture for the README
+scripts/        Screenshot capture for the README and CI coverage badge generation
 ```
 
 ## Contributing

@@ -27,6 +27,9 @@ jobs:
       - run: npm run typecheck
       # Unit tests with the coverage floor from vite.config.ts.
       - run: npm run test:coverage
+      # Generate shields.io endpoint JSON, SVG badge, and step summary from measured totals.
+      - name: Generate coverage badge and summary
+        run: node scripts/generate-coverage-badge.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
