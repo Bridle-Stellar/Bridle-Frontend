@@ -1,6 +1,6 @@
 import { Networks } from '@stellar/stellar-sdk'
 import { describe, expect, it } from 'vitest'
-import { assertSigningNetwork, EXPECTED_NETWORK_NAME, isExpectedNetwork, NetworkMismatchError, networkMismatchMessage, networkName } from './network'
+import { assertSigningNetwork, EXPECTED_NETWORK_NAME, explorerTxUrl, isExpectedNetwork, NetworkMismatchError, networkMismatchMessage, networkName } from './network'
 
 describe('networkName', () => {
   it('names the well-known networks from their passphrases', () => {
@@ -43,5 +43,21 @@ describe('assertSigningNetwork', () => {
 
   it('blocks when the backend built the transaction for another network', () => {
     expect(() => assertSigningNetwork({ walletPassphrase: Networks.TESTNET, envelopePassphrase: Networks.PUBLIC })).toThrow(NetworkMismatchError)
+  })
+})
+
+describe('explorerTxUrl', () => {
+  it('builds Stellar Expert URLs for testnet and mainnet', () => {
+    expect(explorerTxUrl('abc123', 'TESTNET')).toBe('https://stellar.expert/explorer/testnet/tx/abc123')
+    expect(explorerTxUrl('abc123', 'MAINNET')).toBe('https://stellar.expert/explorer/public/tx/abc123')
+  })
+
+  it('defaults to the configured network', () => {
+    expect(explorerTxUrl('abc123')).toBe('https://stellar.expert/explorer/testnet/tx/abc123')
+  })
+
+  it('returns null for unsupported networks', () => {
+    expect(explorerTxUrl('abc123', 'FUTURENET')).toBeNull()
+    expect(explorerTxUrl('abc123', 'CUSTOM NETWORK')).toBeNull()
   })
 })
