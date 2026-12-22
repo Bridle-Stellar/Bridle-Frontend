@@ -3,6 +3,7 @@ import { Card } from '../components/common/Card'
 import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
 import { AlertSettingsCard } from '../components/settings/AlertSettingsCard'
+import { NicknameSettingsCard } from '../components/settings/NicknameSettingsCard'
 import { AgentManager } from '../components/policy/AgentManager'
 import { PolicyUnavailableNotice } from '../components/policy/PolicyUnavailableNotice'
 import { useWallet } from '../context/walletState'
@@ -43,6 +44,8 @@ export function SettingsPage() {
       </Card>
 
       <AlertSettingsCard />
+
+      <NicknameSettingsCard />
 
       {policy.isLoading ? (
         <LoadingState label="Loading agents…" />
