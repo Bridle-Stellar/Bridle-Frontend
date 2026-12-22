@@ -1,8 +1,25 @@
+import { readFileSync } from 'node:fs'
 import type { RejectionReason } from '../api/types'
 import { describe, expect, it } from 'vitest'
 import { DEST_A, tx } from '../test/fixtures'
 import { dailyCapNeeded, fixShortcutFor, parsePolicyFix } from './blockedFix'
 import type { PolicyFix } from './blockedFix'
+
+/**
+ * Every reason the backend can report, and whether a policy change exists
+ * that would let a payment blocked for that reason through. Declared as a
+ * full Record<RejectionReason, boolean> on purpose: when a new reason is
+ * added to the enum in src/api/types.ts, typecheck fails here until this
+ * table states whether owners get a fix link for it or a plain dead end.
+ */
+const HAS_FIX: Record<RejectionReason, boolean> = {
+  daily_cap_exceeded: true,
+  per_call_max_exceeded: true,
+  destination_not_allowlisted: true,
+  kill_switch_active: true,
+  chain_authorization_denied: false,
+  upstream_error: false,
+}
 
 const rejected = (reason: RejectionReason | null) => tx({ status: 'rejected', rejection_reason: reason, amount: 300_000_000 })
 
@@ -46,6 +63,19 @@ describe('fixShortcutFor', () => {
   it('offers nothing when the payment went through', () => {
     expect(fixShortcutFor(tx({ status: 'approved' }))).toBeNull()
   })
+
+  it('classifies every rejection reason exactly once, so a new one cannot slip past these tables', () => {
+    const claimed = [
+      ...fixableRows.map((row) => row.reason),
+      ...deadEndRows.flatMap((row) => (row.reason === null ? [] : [row.reason])),
+    ]
+    // Sorted equality catches both a reason missing from both tables and a
+    // reason listed twice with contradictory expectations.
+    expect(claimed.sort()).toEqual([...Object.keys(HAS_FIX)].sort())
+    for (const reason of Object.keys(HAS_FIX) as RejectionReason[]) {
+      expect(fixableRows.some((row) => row.reason === reason)).toBe(HAS_FIX[reason])
+    }
+  })
 })
 
 describe('parsePolicyFix', () => {
@@ -82,5 +112,15 @@ describe('dailyCapNeeded', () => {
   it("adds the payment to today's spend exactly, beyond float precision", () => {
     expect(dailyCapNeeded('550000000', '300000000')).toBe('850000000')
     expect(dailyCapNeeded('9007199254740993', '1')).toBe('9007199254740994')
+  })
+})
+
+describe('the route every shortcut targets', () => {
+  it('is real: App.tsx mounts PolicyPage at path "policy"', () => {
+    // The link helpers above promise "/policy?fix=...". This reads the mount
+    // App.tsx actually declares, so renaming or misspelling the route breaks
+    // this test in the same commit, not in a later bug report.
+    const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8')
+    expect(app).toMatch(/<Route\s+path="policy"\s+element=\{<PolicyPage\s*\/>\}\s*\/>/)
   })
 })
