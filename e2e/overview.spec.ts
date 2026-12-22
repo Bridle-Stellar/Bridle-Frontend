@@ -93,3 +93,16 @@ test('connect wallet, view overview, then view transaction history', async ({ pa
   await expect(table.getByText('Approved')).toBeVisible()
   await expect(table.getByText('Rejected')).toBeVisible()
 })
+
+
+test('empty transaction history gives the owner a route back to overview', async ({ page }, testInfo) => {
+  await page.route('**/transactions?*', (route) =>
+    route.fulfill({ json: { items: [], total: 0, limit: 20, offset: 0 } }),
+  )
+  await page.goto('/transactions')
+  await page.getByRole('button', { name: 'Connect Freighter' }).click()
+  await expect(page.getByText('No transactions yet.')).toBeVisible()
+  await testInfo.attach('empty-history', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
+  await page.getByRole('link', { name: 'Go to Overview' }).click()
+  await expect(page.getByRole('heading', { name: "Today's spending" })).toBeVisible()
+})

@@ -47,6 +47,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('table')).toBeVisible()
       await scan(page, testInfo, 'transactions')
 
+      await page.getByLabel('Destination').fill('no-match')
+      await expect(page.getByText('No transactions match these filters.')).toBeVisible()
+      await scan(page, testInfo, 'transactions-filtered-empty')
+      await testInfo.attach('filtered-empty', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' })
+      await page.getByRole('button', { name: 'Clear transaction filters' }).click()
+      await expect(page.getByLabel('Destination')).toHaveValue('')
+      await expect(page.getByText('No transactions match these filters.')).not.toBeVisible()
+
       await page.getByRole('link', { name: 'Policy' }).click()
       await expect(page.getByRole('heading', { name: 'Policy' })).toBeVisible()
       await scan(page, testInfo, 'policy')
