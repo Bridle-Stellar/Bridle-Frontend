@@ -10,7 +10,7 @@ const rejected = (id: string) => tx({ id, status: 'rejected', rejection_reason: 
 const page = (items: TransactionOut[]) => json({ items, total: items.length, limit: 1, offset: 0 })
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
+  vi.useFakeTimers()
 })
 
 afterEach(() => {
@@ -65,5 +65,6 @@ describe('useLastRejection', () => {
     const before = spy.mock.calls.length
     await advance(60_000)
     expect(spy).toHaveBeenCalledTimes(before)
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

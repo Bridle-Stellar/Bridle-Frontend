@@ -2,7 +2,7 @@ import { act, cleanup } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PolicyState, SpendSummary } from '../api/types'
 import { readLastKillSwitch, spendDismissalKey, writeLastKillSwitch, writeSpendThreshold } from '../lib/alerts'
-import { policy, summary } from '../test/fixtures'
+import { DEST_B, policy, summary } from '../test/fixtures'
 import { json, mockBackend } from '../test/mockFetch'
 import { advance, renderHookWithClient } from '../test/renderHookWithClient'
 import { useAlerts } from './useAlerts'
@@ -12,7 +12,7 @@ const SUMMARY_POLL_MS = 5_000
 const POLICY_POLL_MS = 15_000
 
 const OWNER = policy().owner
-const OTHER_OWNER = 'GCXYNOH5B62Y4LBWCMWZKFJN62NGAIUHMEQTSOKVBR6OTU3GFL7SHJJ7'
+const OTHER_OWNER = DEST_B
 
 interface Answers {
   summary: Partial<SpendSummary> | null
@@ -41,7 +41,7 @@ async function renderAlerts() {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
+  vi.useFakeTimers()
 })
 
 afterEach(() => {
@@ -73,12 +73,19 @@ describe('useAlerts: spend crossing the threshold', () => {
 
   it('uses the threshold chosen in Settings, and follows it when it changes or is turned off', async () => {
     writeSpendThreshold(90)
-    liveBackend({ summary: { total_spent: 850_000_000 } })
+    liveBackend({ summary: { total_spent: 859_999_999 } })
     const { result } = await renderAlerts()
     expect(result.current.spend).toBeNull()
 
     act(() => writeSpendThreshold(75))
     expect(result.current.spend).toMatchObject({ percent: 85, threshold: 75 })
+
+    // Another tab saves a new threshold: this one only gets a storage event.
+    act(() => {
+      localStorage.setItem('bridle.alerts.spendThresholdPercent', '50')
+      window.dispatchEvent(new StorageEvent('storage'))
+    })
+    expect(result.current.spend?.threshold).toBe(50)
 
     act(() => writeSpendThreshold(null))
     expect(result.current.spend).toBeNull()
@@ -193,9 +200,20 @@ describe('useAlerts: emergency stop changes', () => {
     expect(readLastKillSwitch(OTHER_OWNER)).toBe(true)
     expect(result.current.killSwitch).toBeNull()
   })
+
+  it('compares a new owner with what this browser last saw for that owner', async () => {
+    writeLastKillSwitch(OTHER_OWNER, false)
+    const backend = liveBackend({ policy: { kill_switch_active: true } })
+    const { result } = await renderAlerts()
+    expect(result.current.killSwitch).toBeNull()
+
+    backend.state.policy = { owner: OTHER_OWNER, kill_switch_active: true }
+    await advance(POLICY_POLL_MS)
+    expect(result.current.killSwitch?.active).toBe(true)
+  })
 })
 
-describe('useAlerts: timers', () => {
+describe('useAlerts: cleaning up', () => {
   it('polls while mounted and leaves no timer running after unmount', async () => {
     const backend = liveBackend()
     const { unmount } = await renderAlerts()
@@ -209,5 +227,17 @@ describe('useAlerts: timers', () => {
     const before = backend.spy.mock.calls.length
     await advance(4 * POLICY_POLL_MS)
     expect(backend.spy).toHaveBeenCalledTimes(before)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('removes every window listener it added', async () => {
+    const added = vi.spyOn(window, 'addEventListener')
+    const removed = vi.spyOn(window, 'removeEventListener')
+    liveBackend()
+    const { unmount } = await renderAlerts()
+    expect(added.mock.calls.map(([type]) => type)).toContain('storage')
+
+    unmount()
+    expect(removed.mock.calls.map(([type]) => type).sort()).toEqual(added.mock.calls.map(([type]) => type).sort())
   })
 })
