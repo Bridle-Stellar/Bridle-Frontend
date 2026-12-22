@@ -1,6 +1,7 @@
 import type { TransactionPage } from '../../api/types'
-import { formatTimestamp, shortenAddress } from '../../lib/format'
+import { formatTimestamp } from '../../lib/format'
 import { describeRejection } from '../../lib/rejectionReasons'
+import { AddressLabel } from '../common/AddressLabel'
 import { FixShortcutLink } from '../common/FixShortcutLink'
 import { MoneyAmount } from '../common/MoneyAmount'
 import { StatusPill } from '../common/StatusPill'
@@ -36,8 +37,8 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
                 <td className="px-4 py-2.5 font-medium text-ink">
                   <MoneyAmount amount={tx.amount} token={tx.token} />
                 </td>
-                <td className="px-4 py-2.5 font-mono text-xs text-ink-muted" title={isX402Payment(tx) ? `x402 merchant ${tx.destination}` : tx.destination}>
-                  {shortenAddress(tx.destination, 6, 6)}
+                <td className="px-4 py-2.5 text-xs text-ink-muted" title={isX402Payment(tx) ? `x402 merchant ${tx.destination}` : tx.destination}>
+                  <AddressLabel address={tx.destination} head={6} tail={6} />
                 </td>
                 <td className="px-4 py-2.5 text-ink-muted">
                   {tx.status === 'rejected' ? (

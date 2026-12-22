@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js'
 import type { AgentSpend } from '../../lib/agentSpend'
-import { shortenAddress } from '../../lib/format'
+import { AddressLabel } from '../common/AddressLabel'
 import { Card } from '../common/Card'
 import { MoneyAmount } from '../common/MoneyAmount'
 
@@ -35,8 +35,8 @@ export function AgentSpendCard({ rows, token, cap, truncated, countedPayments, t
             return (
               <li key={row.agent ?? 'unattributed'} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                 <div className="min-w-0">
-                  <p className={row.agent ? 'truncate font-mono text-xs text-ink' : 'text-ink'} title={row.agent ?? undefined}>
-                    {row.agent ? shortenAddress(row.agent, 6, 6) : 'Not attributed to an agent'}
+                  <p className={row.agent ? 'truncate text-xs text-ink' : 'text-ink'} title={row.agent ?? undefined}>
+                    {row.agent ? <AddressLabel address={row.agent} head={6} tail={6} /> : 'Not attributed to an agent'}
                   </p>
                   <p className="text-xs text-ink-muted">
                     {row.paymentCount} {row.paymentCount === 1 ? 'payment' : 'payments'}

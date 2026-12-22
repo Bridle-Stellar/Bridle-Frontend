@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import type { TransactionOut } from '../../api/types'
-import { formatRelativeTime, shortenAddress } from '../../lib/format'
+import { formatRelativeTime } from '../../lib/format'
 import { describeRejection } from '../../lib/rejectionReasons'
+import { AddressLabel } from '../common/AddressLabel'
 import { Card } from '../common/Card'
 import { MoneyAmount } from '../common/MoneyAmount'
 import { StatusPill } from '../common/StatusPill'
@@ -33,7 +34,7 @@ export function RecentActivityList({ transactions }: { transactions: Transaction
                   </span>
                 </div>
                 <p className="mt-0.5 truncate text-xs text-ink-muted">
-                  to {shortenAddress(tx.destination)}
+                  to <AddressLabel address={tx.destination} />
                   {tx.status === 'rejected' && ` · ${describeRejection(tx.rejection_reason)}`}
                 </p>
               </div>
