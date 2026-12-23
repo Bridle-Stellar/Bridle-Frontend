@@ -52,6 +52,8 @@ npm audit --audit-level=high
 - Every screen must stay at **0 serious/critical axe violations** in both
   colour schemes (`e2e/demo-a11y.spec.ts`). Run it with
   `A11Y_REPORT_ONLY=1` to print counts without failing.
+  See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for how to run the
+  checks locally, the screens they cover, and the keyboard rules.
 - **Windows note:** if *every* test file fails at load with "Vitest failed
   to find the current suite", re-run from PowerShell or cmd. We've only seen
   this when Vitest is launched from Git Bash on Windows, usually right after
