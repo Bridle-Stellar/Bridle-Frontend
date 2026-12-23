@@ -28,13 +28,24 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /demo.*\.spec\.ts$/,
+      testIgnore: /(?:demo|mobile).*\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:5173' },
     },
     {
       name: 'demo',
       testMatch: /demo.*\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:5174' },
+    },
+    {
+      name: 'mobile-375',
+      testMatch: /mobile.*\.spec\.ts$/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: 'http://localhost:5174',
+        viewport: { width: 375, height: 812 },
+        isMobile: true,
+        hasTouch: true,
+      },
     },
   ],
 })
