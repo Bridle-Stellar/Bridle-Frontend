@@ -127,6 +127,7 @@ function seedTransactions(now: Date): TransactionOut[] {
       contract_tx_hash: seed.reason ? null : `demoauth${String(i + 1).padStart(4, '0')}`,
       source: 'relay' as const,
       created_at: new Date(dayStart + Math.floor(span * seed.at)).toISOString(),
+      resource_url: null,
     }
   }).sort((a, b) => b.created_at.localeCompare(a.created_at))
 }
