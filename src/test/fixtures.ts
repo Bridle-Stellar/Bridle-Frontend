@@ -10,7 +10,7 @@ export function tx(overrides: Partial<TransactionOut> = {}): TransactionOut {
     agent: AGENT,
     destination: DEST_A,
     token: 'native',
-    amount: 125_000_000,
+    amount: '125000000',
     status: 'approved',
     rejection_reason: null,
     detail: null,
@@ -27,9 +27,9 @@ export function summary(overrides: Partial<SpendSummary> = {}): SpendSummary {
     period_start: '2026-12-01T00:00:00.000Z',
     period_end: '2026-12-02T00:00:00.000Z',
     token: 'native',
-    total_spent: 550_000_000,
-    cap: 1_000_000_000,
-    remaining: 450_000_000,
+    total_spent: '550000000',
+    cap: '1000000000',
+    remaining: '450000000',
     ...overrides,
   }
 }

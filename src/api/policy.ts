@@ -1,4 +1,5 @@
 import { ApiError, apiGet, apiPost } from './client'
+import { normalizeMoneyAmount, quoteIntegerFields } from './amounts'
 import type {
   AcceptOwnershipRequest,
   AddAgentRequest,
@@ -28,7 +29,6 @@ import type {
 export type PolicyStateResult = { available: true; data: PolicyState } | { available: false }
 
 const AMOUNT_FIELDS = ['daily_cap', 'per_call_max', 'spent_today', 'remaining_today'] as const
-const INTEGER = /^-?\d+$/
 
 /** Thrown when GET /policy answers with something that isn't a policy. Shown as a backend problem, never as a default. */
 export class MalformedPolicyError extends Error {
@@ -46,10 +46,12 @@ export class MalformedPolicyError extends Error {
  * The pattern can't match inside a string value, where quotes are escaped.
  */
 export function parsePolicyJson(text: string): PolicyState {
-  const quoted = text.replace(/"(daily_cap|per_call_max|spent_today|remaining_today)"(\s*):(\s*)(-?\d+)(?=\s*[,}])/g, '"$1"$2:$3"$4"')
+  const hadUnquoted = /"(daily_cap|per_call_max|spent_today|remaining_today)"\s*:\s*-?\d+\s*[,}\]]/.test(text)
+  const quoted = quoteIntegerFields(text, AMOUNT_FIELDS)
+  if (hadUnquoted) console.warn('[bridle] policy amount fields arrived as JSON numbers; use decimal strings for exact amounts.')
   const raw = JSON.parse(quoted) as Record<string, unknown>
   for (const field of AMOUNT_FIELDS) {
-    if (typeof raw[field] !== 'string' || !INTEGER.test(raw[field])) throw new MalformedPolicyError(field)
+    raw[field] = normalizeMoneyAmount(raw[field], field)
   }
   if (typeof raw.kill_switch_active !== 'boolean') throw new MalformedPolicyError('kill_switch_active')
   return raw as unknown as PolicyState
