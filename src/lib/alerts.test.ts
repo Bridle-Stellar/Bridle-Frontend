@@ -79,4 +79,61 @@ describe('dismissals and last-seen kill switch', () => {
     expect(readLastKillSwitch('GOWNER1')).toBe(true)
     expect(readLastKillSwitch('GOWNER2')).toBe(false)
   })
+
+  it('ignores unusable stored kill-switch data and restores defaults', () => {
+    const key = 'bridle.alerts.lastKillSwitch.GOWNER1'
+    for (const bad of ['true', 'false', '1', 'on ', 'maybe', '']) {
+      localStorage.setItem(key, bad)
+      expect(readLastKillSwitch('GOWNER1')).toBeNull()
+    }
+    localStorage.setItem(key, 'on')
+    expect(readLastKillSwitch('GOWNER1')).toBe(true)
+    localStorage.setItem(key, 'off')
+    expect(readLastKillSwitch('GOWNER1')).toBe(false)
+  })
+
+  it('treats an unreadable dismissal as not dismissed', () => {
+    const key = spendDismissalKey('2026-12-05T00:00:00Z', 80)
+    localStorage.setItem('bridle.alerts.dismissedSpend', 'nonsense that is not this day')
+    expect(isSpendAlertDismissed(key)).toBe(false)
+    dismissSpendAlert(key)
+    expect(isSpendAlertDismissed(key)).toBe(true)
+  })
+})
+
+describe('storage failures', () => {
+  // Every key the alert feature persists: threshold, dismissal, kill switch.
+  const throwing = {
+    getItem: () => {
+      throw new Error('SecurityError')
+    },
+    setItem: () => {
+      throw new Error('SecurityError')
+    },
+    removeItem: () => {
+      throw new Error('SecurityError')
+    },
+  } as unknown as Storage
+  const absent = null as unknown as Storage
+  const dismissalKey = spendDismissalKey('2026-12-05T00:00:00Z', 80)
+
+  for (const [name, storage] of [
+    ['a throwing storage', throwing],
+    ['no storage at all', absent],
+  ] as const) {
+    describe(name, () => {
+      it('reads defaults instead of throwing', () => {
+        expect(readSpendThreshold(storage)).toBe(DEFAULT_SPEND_THRESHOLD)
+        expect(readLastKillSwitch('GOWNER1', storage)).toBeNull()
+        expect(isSpendAlertDismissed(dismissalKey, storage)).toBe(false)
+      })
+
+      it('swallows every save, including dismissals and kill-switch memory', () => {
+        expect(() => writeSpendThreshold(90, storage)).not.toThrow()
+        expect(() => writeSpendThreshold(null, storage)).not.toThrow()
+        expect(() => dismissSpendAlert(dismissalKey, storage)).not.toThrow()
+        expect(() => writeLastKillSwitch('GOWNER1', true, storage)).not.toThrow()
+      })
+    })
+  }
 })
