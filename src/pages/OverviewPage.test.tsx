@@ -58,6 +58,13 @@ describe('OverviewPage', () => {
     renderWithProviders(<OverviewPage />)
     expect(await screen.findByRole('link', { name: 'Set up policy →' })).toHaveAttribute('href', '/onboarding')
   })
+
+  it('tells a new owner what to do next when there is no activity', async () => {
+    mockBackend(happyRoutes({ '/transactions': () => json({ items: [], total: 0, limit: 8, offset: 0 }) }))
+    renderWithProviders(<OverviewPage />)
+    expect(await screen.findByText('No activity yet.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Register your agent' })).toHaveAttribute('href', '/settings')
+  })
 })
 
 describe('OverviewPage backend errors (Bridle Backend v0.2 auth and rate limits)', () => {

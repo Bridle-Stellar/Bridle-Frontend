@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { TransactionPage } from '../../api/types'
 import { formatTimestamp, shortenAddress } from '../../lib/format'
 import { describeRejection } from '../../lib/rejectionReasons'
+import { FirstStepsHint } from '../common/FirstStepsHint'
 import { FixShortcutLink } from '../common/FixShortcutLink'
 import { MoneyAmount } from '../common/MoneyAmount'
 import { StatusPill } from '../common/StatusPill'
@@ -82,6 +83,7 @@ export function TransactionTable({ page, onPageChange, hasFilters, onClearFilter
                     <>
                       <p>No transactions yet.</p>
                       <p className="mt-1">Your agent's transaction history will appear here once activity is recorded.</p>
+                      <FirstStepsHint />
                       <Link to="/" className="mt-2 inline-block font-medium text-accent underline hover:text-accent-hover">
                         Go to Overview
                       </Link>

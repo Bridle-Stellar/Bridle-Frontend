@@ -25,7 +25,10 @@ export function TransactionsPage() {
   }
 
   const token = transactions.data?.items[0]?.token ?? 'native'
-  const hasFilters = Boolean(filters.status || filters.destination || filters.start_date || filters.end_date)
+  // While a changed filter loads, `data` is still the previous result, so an
+  // empty page then doesn't mean there is no history.
+  const hasFilters =
+    Boolean(filters.status || filters.destination || filters.start_date || filters.end_date) || transactions.isPlaceholderData
 
   return (
     <div className="space-y-4">

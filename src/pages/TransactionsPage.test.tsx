@@ -48,6 +48,7 @@ describe('TransactionsPage', () => {
     })
     renderWithProviders(<TransactionsPage />)
     expect(await screen.findByText('No transactions yet.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Register your agent' })).toHaveAttribute('href', '/settings')
     expect(screen.getByRole('link', { name: 'Go to Overview' })).toHaveAttribute('href', '/')
     expect(screen.queryByRole('button', { name: 'Clear transaction filters' })).not.toBeInTheDocument()
     expect(screen.getByText('No results')).toBeInTheDocument()
@@ -93,6 +94,37 @@ describe('TransactionsPage', () => {
     expect(screen.getByText('No results on this page')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Return to the first page' }))
     expect(await screen.findByText('1–20 of 21')).toBeInTheDocument()
+  })
+})
+
+describe('TransactionsPage: clearing filters', () => {
+  it('does not claim there is no history while the full list is still loading', async () => {
+    const user = userEvent.setup()
+    let releaseFullList = () => {}
+    let holdFullList = false
+    mockBackend({
+      '/transactions/stats': () => json({ by_destination: [], over_time: [] }),
+      '/transactions': async (url) => {
+        if (url.searchParams.get('status')) return json({ items: [], total: 0, limit: 20, offset: 0 })
+        if (holdFullList) await new Promise<void>((resolve) => (releaseFullList = resolve))
+        return json({ items: [tx()], total: 1, limit: 20, offset: 0 })
+      },
+    })
+    const { queryClient } = renderWithProviders(<TransactionsPage />)
+    await screen.findByText('1–1 of 1')
+    await user.selectOptions(screen.getByLabelText('Status'), 'rejected')
+    await screen.findByText('No transactions match these filters.')
+
+    // Drop the cached full list, as happens after a few minutes on a filtered view.
+    queryClient.removeQueries({ type: 'inactive' })
+    holdFullList = true
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.queryByText('No transactions yet.')).not.toBeInTheDocument()
+
+    await waitFor(() => {
+      releaseFullList()
+      expect(screen.getByText('1–1 of 1')).toBeInTheDocument()
+    })
   })
 })
 
