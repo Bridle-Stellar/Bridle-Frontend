@@ -235,6 +235,12 @@ What a `<meta>` CSP can't do: browsers ignore `frame-ancestors`,
 also send `Content-Security-Policy: frame-ancestors 'none'` (or
 `X-Frame-Options: DENY`) as an HTTP header to prevent clickjacking.
 
+External links go through `src/components/common/ExternalLink.tsx`. It
+always sets `target="_blank"` with `rel="noopener noreferrer"` and
+`referrerPolicy="no-referrer"`, so a new tab can't access the opener or
+learn the dashboard URL. Use it for every link that leaves Bridle instead
+of a raw `<a>`.
+
 Dependencies: CI runs `npm audit --audit-level=high` on every push and PR,
 and Dependabot (`.github/dependabot.yml`) opens weekly update PRs for npm
 packages and GitHub Actions.
