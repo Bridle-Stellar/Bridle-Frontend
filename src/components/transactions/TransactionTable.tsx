@@ -30,7 +30,7 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
                 <td className="px-4 py-2.5">
                   <div className="flex flex-col items-start gap-1">
                     <StatusPill status={tx.status} />
-                    {isX402Payment(tx) && <X402Badge />}
+                    {isX402Payment(tx) && <X402Badge resource_url={tx.resource_url} />}
                   </div>
                 </td>
                 <td className="px-4 py-2.5 font-medium text-ink">

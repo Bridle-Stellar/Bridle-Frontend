@@ -43,6 +43,8 @@ export interface TransactionOut {
   contract_tx_hash: string | null
   source: 'relay' | 'sync'
   created_at: string
+  /** URL of the resource purchased via x402, when available from the Backend. */
+  resource_url: string | null
 }
 
 export interface TransactionPage {
