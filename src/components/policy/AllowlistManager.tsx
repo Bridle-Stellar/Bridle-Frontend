@@ -13,9 +13,10 @@ interface AllowlistManagerProps {
   error: string | null
   /** Set by the "Approve this destination" shortcut on a blocked payment. */
   suggestedDestination?: string
+  onDraftChange?: (dirty: boolean) => void
 }
 
-export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error, suggestedDestination }: AllowlistManagerProps) {
+export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error, suggestedDestination, onDraftChange }: AllowlistManagerProps) {
   const [destination, setDestination] = useState(suggestedDestination ?? '')
   const labelRef = useRef<HTMLInputElement>(null)
   const suggestionAlreadyListed = suggestedDestination !== undefined && allowlist.some((entry) => entry.destination === suggestedDestination)
@@ -29,6 +30,10 @@ export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error, su
   const [category, setCategory] = useState('')
   const [confirmAdd, setConfirmAdd] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
+
+  useEffect(() => {
+    onDraftChange?.(destination !== '' || category !== '')
+  }, [category, destination, onDraftChange])
 
   const destinationValid = looksLikeStellarAddress(destination)
   const categoryValid = category.trim().length > 0
