@@ -101,7 +101,9 @@ describe('OverviewPage: blocked-payment shortcut and spend by agent', () => {
       }),
     )
     renderWithProviders(<OverviewPage />)
-    const card = (await screen.findByRole('heading', { name: 'Spent today, by agent' })).closest('section')!
+    // The loading placeholder has the same heading, so wait for the data itself.
+    const card = (await screen.findByText('2 payments')).closest('section')!
+    expect(card).toHaveTextContent('Spent today, by agent')
     expect(card).toHaveTextContent('GBIKNG…NNPUIX')
     expect(card).toHaveTextContent('2 payments')
     expect(card).toHaveTextContent('40 XLM')

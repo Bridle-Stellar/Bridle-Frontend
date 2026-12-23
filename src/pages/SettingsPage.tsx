@@ -1,7 +1,7 @@
 import { buildAddAgentTx, buildRemoveAgentTx } from '../api/policy'
 import { Card } from '../components/common/Card'
 import { ErrorState } from '../components/common/ErrorState'
-import { LoadingState } from '../components/common/LoadingState'
+import { CardSkeleton } from '../components/common/Skeleton'
 import { AlertSettingsCard } from '../components/settings/AlertSettingsCard'
 import { AgentManager } from '../components/policy/AgentManager'
 import { PolicyUnavailableNotice } from '../components/policy/PolicyUnavailableNotice'
@@ -45,7 +45,7 @@ export function SettingsPage() {
       <AlertSettingsCard />
 
       {policy.isLoading ? (
-        <LoadingState label="Loading agents…" />
+        <CardSkeleton title="Registered agents" label="Loading agents…" />
       ) : policy.isError ? (
         <ErrorState message={describeError(policy.error)} onRetry={() => policy.refetch()} />
       ) : policy.data && !policy.data.available ? (
