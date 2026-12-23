@@ -1,6 +1,6 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { writeLastKillSwitch, writeSpendThreshold } from '../../lib/alerts'
 import { json, mockBackend } from '../../test/mockFetch'
 import { policy, summary } from '../../test/fixtures'
@@ -96,5 +96,46 @@ describe('AlertBanners: emergency stop changes', () => {
     renderWithProviders(<AlertBanners />)
     await act(() => new Promise((r) => setTimeout(r, 50)))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('AlertBanners: storage failures', () => {
+  /** Installs a storage whose every call fails, recording the save attempts. Restored by vi.unstubAllGlobals(). */
+  function stubThrowingLocalStorage(): { setItem: ReturnType<typeof vi.fn> } {
+    const failing = () => {
+      throw new Error('SecurityError')
+    }
+    const getItem = vi.fn(failing)
+    const setItem = vi.fn(failing)
+    const storage = {
+      getItem,
+      setItem,
+      removeItem: vi.fn(failing),
+      clear: vi.fn(),
+    } as unknown as Storage
+    vi.stubGlobal('localStorage', storage)
+    return { setItem }
+  }
+
+  it('renders quietly, and the swallowed kill-switch memory write is attempted, not propagated', async () => {
+    const { setItem } = stubThrowingLocalStorage()
+    backend({ killSwitch: true })
+    renderWithProviders(<AlertBanners />)
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    // Nothing was readable, so this is a first sighting: no change alert.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(setItem).toHaveBeenCalled()
+  })
+
+  it('still dismisses a spend alert for this page when the save fails', async () => {
+    stubThrowingLocalStorage()
+    backend({ spent: 1_000_000_000 })
+    renderWithProviders(<AlertBanners />)
+    expect(await screen.findByRole('status')).toHaveTextContent("Today's daily cap is used up")
+
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss spend alert' }))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })
