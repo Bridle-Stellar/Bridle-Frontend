@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { TransactionOut } from '../../api/types'
+import { useTranslation } from '../../hooks/useTranslation'
 import { formatRelativeTime, shortenAddress } from '../../lib/format'
 import { describeRejection } from '../../lib/rejectionReasons'
 import { Card } from '../common/Card'
@@ -9,17 +10,19 @@ import { X402Badge } from '../common/X402Badge'
 import { isX402Payment } from '../../lib/x402'
 
 export function RecentActivityList({ transactions }: { transactions: TransactionOut[] }) {
+  const { t } = useTranslation()
+
   return (
     <Card
-      title="Recent activity"
+      title={t('activity.title')}
       action={
         <Link to="/transactions" className="text-sm font-medium text-accent hover:text-accent-hover">
-          View all
+          {t('activity.viewAll')}
         </Link>
       }
     >
       {transactions.length === 0 ? (
-        <p className="text-sm text-ink-muted">No activity yet.</p>
+        <p className="text-sm text-ink-muted">{t('activity.none')}</p>
       ) : (
         <ul className="divide-y divide-border">
           {transactions.map((tx) => (
@@ -33,7 +36,7 @@ export function RecentActivityList({ transactions }: { transactions: Transaction
                   </span>
                 </div>
                 <p className="mt-0.5 truncate text-xs text-ink-muted">
-                  to {shortenAddress(tx.destination)}
+                  {t('activity.to', { destination: shortenAddress(tx.destination) })}
                   {tx.status === 'rejected' && ` · ${describeRejection(tx.rejection_reason)}`}
                 </p>
               </div>
