@@ -1,11 +1,17 @@
-import { act, cleanup } from '@testing-library/react'
+import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PolicyState, SpendSummary } from '../api/types'
-import { readLastKillSwitch, spendDismissalKey, writeLastKillSwitch, writeSpendThreshold } from '../lib/alerts'
+import {
+  readLastKillSwitch,
+  spendDismissalKey,
+  writeLastKillSwitch,
+  writePerAgentThresholds,
+  writeSpendThreshold,
+} from '../lib/alerts'
 import { DEST_B, policy, summary } from '../test/fixtures'
 import { json, mockBackend } from '../test/mockFetch'
 import { advance, renderHookWithClient } from '../test/renderHookWithClient'
-import { useAlerts } from './useAlerts'
+import { useAlerts, usePerAgentThresholds } from './useAlerts'
 
 // The intervals set in useSpendSummary.ts and useAlerts.ts.
 const SUMMARY_POLL_MS = 5_000
@@ -210,6 +216,19 @@ describe('useAlerts: emergency stop changes', () => {
     backend.state.policy = { owner: OTHER_OWNER, kill_switch_active: true }
     await advance(POLICY_POLL_MS)
     expect(result.current.killSwitch?.active).toBe(true)
+  })
+})
+
+describe('usePerAgentThresholds', () => {
+  it('keeps the same value between renders, and follows a change made in Settings', () => {
+    const { result, rerender } = renderHook(() => usePerAgentThresholds())
+    const first = result.current
+    expect(first).toEqual({})
+    rerender()
+    expect(result.current).toBe(first)
+
+    act(() => writePerAgentThresholds({ [OTHER_OWNER]: 50 }))
+    expect(result.current).toEqual({ [OTHER_OWNER]: 50 })
   })
 })
 

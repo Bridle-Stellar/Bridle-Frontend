@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   DEFAULT_SPEND_THRESHOLD,
   dismissPerAgentSpendAlert,
@@ -15,6 +15,7 @@ import {
   spendThresholdReached,
   subscribeToAlertSettings,
   writeLastKillSwitch,
+  type PerAgentThresholds,
 } from '../lib/alerts'
 import { usePolicyState } from './usePolicy'
 import { useSpendSummary } from './useSpendSummary'
@@ -27,7 +28,9 @@ export function useSpendThreshold() {
 }
 
 export function usePerAgentThresholds() {
-  return useSyncExternalStore(subscribeToAlertSettings, () => readPerAgentThresholds(), () => ({}))
+  // The snapshot must be a string: a new object on every read makes React re-render without end.
+  const saved = useSyncExternalStore(subscribeToAlertSettings, () => JSON.stringify(readPerAgentThresholds()), () => '{}')
+  return useMemo(() => JSON.parse(saved) as PerAgentThresholds, [saved])
 }
 
 export interface SpendAlert {
@@ -107,7 +110,7 @@ export function useAlerts(): {
     const agents = data.agents ?? []
     for (const agent of agents) {
       const agentThreshold = perAgentThresholds[agent.agent]
-      if (agentThreshold === undefined) continue
+      if (agentThreshold === undefined || agentThreshold === null) continue // not set, or turned off
       if (!perAgentSpendThresholdReached(agent.total_spent, agentThreshold)) continue
       const key = perAgentSpendDismissalKey(data.period_start, agent.agent, agentThreshold)
       if (isPerAgentSpendAlertDismissed(key)) continue
