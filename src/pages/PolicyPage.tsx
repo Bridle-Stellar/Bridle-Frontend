@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { buildAddAllowlistEntryTx, buildKillSwitchTx, buildRemoveAllowlistEntryTx, buildSetDailyCapTx, buildSetPerCallMaxTx } from '../api/policy'
+import { ConfirmDialog } from '../components/common/ConfirmDialog'
 import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
 import { AllowlistManager } from '../components/policy/AllowlistManager'
@@ -10,6 +11,7 @@ import { PolicyUnavailableNotice } from '../components/policy/PolicyUnavailableN
 import { useWallet } from '../context/walletState'
 import { usePolicyState } from '../hooks/usePolicy'
 import { useSignAndSubmitPolicyTx } from '../hooks/usePolicyMutation'
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard'
 import { dailyCapNeeded, parsePolicyFix } from '../lib/blockedFix'
 import { describeError } from '../lib/userMessage'
 
@@ -25,6 +27,14 @@ export function PolicyPage() {
   useEffect(() => {
     if (searchParams.has('fix')) setSearchParams({}, { replace: true })
   }, [searchParams, setSearchParams])
+
+  // Which cards hold edits the owner hasn't saved; leaving the page would lose them.
+  const [dirtyCards, setDirtyCards] = useState<Record<string, boolean>>({})
+  const setCardDirty = useCallback((key: string, dirty: boolean) => setDirtyCards((prev) => (prev[key] === dirty ? prev : { ...prev, [key]: dirty })), [])
+  const onDailyCapDirty = useCallback((dirty: boolean) => setCardDirty('daily-cap', dirty), [setCardDirty])
+  const onPerCallDirty = useCallback((dirty: boolean) => setCardDirty('per-call-max', dirty), [setCardDirty])
+  const onAllowlistDirty = useCallback((dirty: boolean) => setCardDirty('allowlist', dirty), [setCardDirty])
+  const blocker = useUnsavedChangesGuard(Object.values(dirtyCards).some(Boolean))
 
   if (policy.isLoading) return <LoadingState label="Loading policy…" />
   if (policy.isError) return <ErrorState message={describeError(policy.error)} onRetry={() => policy.refetch()} />
@@ -54,6 +64,7 @@ export function PolicyPage() {
         }
         saving={mutation.isPending}
         saveError={errorMessage}
+        onDirtyChange={onDailyCapDirty}
         onSave={async (value) => {
           await mutation.mutateAsync(() => buildSetDailyCapTx({ daily_cap: value, owner_public_key: address }))
         }}
@@ -71,6 +82,7 @@ export function PolicyPage() {
         }
         saving={mutation.isPending}
         saveError={errorMessage}
+        onDirtyChange={onPerCallDirty}
         onSave={async (value) => {
           await mutation.mutateAsync(() => buildSetPerCallMaxTx({ per_call_max: value, owner_public_key: address }))
         }}
@@ -81,6 +93,7 @@ export function PolicyPage() {
         suggestedDestination={fix?.kind === 'allowlist' ? fix.destination : undefined}
         saving={mutation.isPending}
         error={errorMessage}
+        onDirtyChange={onAllowlistDirty}
         onAdd={async (destination, category) => {
           await mutation.mutateAsync(() => buildAddAllowlistEntryTx({ destination, category, owner_public_key: address }))
         }}
@@ -97,6 +110,17 @@ export function PolicyPage() {
         onToggle={async (next) => {
           await mutation.mutateAsync(() => buildKillSwitchTx({ active: next, owner_public_key: address }))
         }}
+      />
+
+      <ConfirmDialog
+        open={blocker.state === 'blocked'}
+        title="Discard unsaved changes?"
+        description="You've typed changes to the policy that aren't signed or saved yet. If you leave this page they'll be lost."
+        confirmLabel="Discard and leave"
+        cancelLabel="Keep editing"
+        signing={false}
+        onCancel={() => blocker.reset?.()}
+        onConfirm={() => blocker.proceed?.()}
       />
     </div>
   )

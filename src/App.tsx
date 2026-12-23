@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router-dom'
 import { ConnectWallet } from './components/onboarding/ConnectWallet'
 import { LoadingState } from './components/common/LoadingState'
 import { AppShell } from './components/layout/AppShell'
@@ -48,14 +48,16 @@ function AuthGate() {
   )
 }
 
+// A data router (not <BrowserRouter>) because useBlocker, which the policy
+// page uses to guard unsaved edits, only works under one.
+const router = createBrowserRouter([{ path: '*', element: <AuthGate /> }], { basename: ROUTER_BASENAME })
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <WalletProvider>
         {DEMO_MODE && <DemoBanner />}
-        <BrowserRouter basename={ROUTER_BASENAME}>
-          <AuthGate />
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </WalletProvider>
     </QueryClientProvider>
   )
