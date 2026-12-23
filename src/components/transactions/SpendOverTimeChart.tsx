@@ -3,6 +3,7 @@ import type { StatsBucket } from '../../api/types'
 import { toDisplayAmount } from '../../lib/decimal'
 import { isKnownToken, symbolFor } from '../../lib/tokens'
 import { Card } from '../common/Card'
+import { CHART_RANGES, RANGE_LABELS, type ChartRange } from './chartRange'
 
 interface ChartRow {
   label: string
@@ -16,7 +17,17 @@ interface ChartRow {
  * itself) rather than as a second bar here: two measures of different
  * scale never share one axis.
  */
-export function SpendOverTimeChart({ buckets, token }: { buckets: StatsBucket[]; token: string }) {
+export function SpendOverTimeChart({
+  buckets,
+  token,
+  range,
+  onRangeChange,
+}: {
+  buckets: StatsBucket[]
+  token: string
+  range: ChartRange
+  onRangeChange: (next: ChartRange) => void
+}) {
   const data: ChartRow[] = buckets.map((bucket) => ({
     label: new Date(bucket.period_start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
     approved: Number(toDisplayAmount(bucket.approved_amount, token)),
@@ -24,6 +35,23 @@ export function SpendOverTimeChart({ buckets, token }: { buckets: StatsBucket[];
 
   return (
     <Card title="Spend over time (approved)">
+      <div className="mb-3 flex gap-1" role="group" aria-label="Chart range">
+        {CHART_RANGES.map((r) => (
+          <button
+            key={r}
+            type="button"
+            onClick={() => onRangeChange(r)}
+            aria-pressed={range === r}
+            className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+              range === r
+                ? 'bg-accent text-white'
+                : 'bg-paper-muted text-ink-muted hover:bg-paper hover:text-ink'
+            }`}
+          >
+            {RANGE_LABELS[r]}
+          </button>
+        ))}
+      </div>
       {data.length === 0 ? (
         <p className="text-sm text-ink-muted">Not enough data yet.</p>
       ) : (
