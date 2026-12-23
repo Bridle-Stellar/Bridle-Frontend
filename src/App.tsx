@@ -4,6 +4,7 @@ import { ConnectWallet } from './components/onboarding/ConnectWallet'
 import { LoadingState } from './components/common/LoadingState'
 import { AppShell } from './components/layout/AppShell'
 import { DemoBanner } from './components/layout/DemoBanner'
+import { ToastProvider } from './components/common/ToastProvider'
 import { WalletProvider } from './context/WalletContext'
 import { useWallet } from './context/walletState'
 import { DEMO_MODE } from './demo/demoMode'
@@ -52,10 +53,12 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <WalletProvider>
-        {DEMO_MODE && <DemoBanner />}
-        <BrowserRouter basename={ROUTER_BASENAME}>
-          <AuthGate />
-        </BrowserRouter>
+        <ToastProvider>
+          {DEMO_MODE && <DemoBanner />}
+          <BrowserRouter basename={ROUTER_BASENAME}>
+            <AuthGate />
+          </BrowserRouter>
+        </ToastProvider>
       </WalletProvider>
     </QueryClientProvider>
   )

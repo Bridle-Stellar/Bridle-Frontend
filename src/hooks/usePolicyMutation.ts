@@ -3,6 +3,7 @@ import type { UnsignedTransactionEnvelope } from '../api/types'
 import { useWallet } from '../context/walletState'
 import { signAndSubmitPolicyTx } from '../lib/policyTx'
 import { refreshPolicyAfterWrite } from './usePolicy'
+import { useToast } from '../components/common/ToastProvider'
 
 /**
  * Every policy form shares the same flow: ask Bridle Backend to build an
@@ -15,6 +16,7 @@ import { refreshPolicyAfterWrite } from './usePolicy'
 export function useSignAndSubmitPolicyTx() {
   const { address, networkPassphrase } = useWallet()
   const queryClient = useQueryClient()
+  const { notify } = useToast()
 
   return useMutation({
     mutationFn: async (build: () => Promise<UnsignedTransactionEnvelope>) => {
@@ -24,6 +26,12 @@ export function useSignAndSubmitPolicyTx() {
       return signAndSubmitPolicyTx(build, { address, networkPassphrase })
     },
     // Awaited, so the confirm step closes once the new value is on screen.
-    onSuccess: () => refreshPolicyAfterWrite(queryClient),
+    onSuccess: async () => {
+      await refreshPolicyAfterWrite(queryClient)
+      notify('Policy updated successfully.', 'success')
+    },
+    onError: (error) => {
+      notify(error instanceof Error ? error.message : 'Policy update failed.', 'error')
+    },
   })
 }
