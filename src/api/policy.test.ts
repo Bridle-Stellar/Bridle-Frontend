@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { json, mockBackend } from '../test/mockFetch'
-import { MalformedPolicyError, getPolicyState, parsePolicyJson } from './policy'
+import { MalformedPolicyError, getPolicyState, parsePolicyJson, previewPolicySpend } from './policy'
 
 const V02_POLICY = `{
   "owner": "GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ",
@@ -54,5 +54,26 @@ describe('getPolicyState', () => {
     await expect(getPolicyState()).resolves.toEqual({ available: false })
     mockBackend({ '/policy': () => json({ detail: { error: 'policy_unavailable', message: 'x' } }, 502) })
     await expect(getPolicyState()).rejects.toMatchObject({ status: 502 })
+  })
+})
+
+describe('previewPolicySpend', () => {
+  it('posts the smallest-unit amount to the preview endpoint and returns its outcome', async () => {
+    const response = { outcome: 'blocked', reason: 'per_call_max_exceeded', message: 'Amount exceeds limit.' }
+    const spy = mockBackend({ 'POST /policy/preview': () => json(response) })
+
+    await expect(
+      previewPolicySpend({
+        agent: 'GBIKNGCKV37DYFTXGEPCNWEKBYH5ZWYA5K2WB62BJGR4M5YKSENNPUIX',
+        destination: 'GA3TOQO3RYBVTUAV2HRPSSMAZTCDUUWPNDTPSLI5N3BPE5PTNXKS4WSO',
+        amount: '250000001',
+      }),
+    ).resolves.toEqual(response)
+
+    expect(JSON.parse(spy.mock.calls[0][1]?.body as string)).toEqual({
+      agent: 'GBIKNGCKV37DYFTXGEPCNWEKBYH5ZWYA5K2WB62BJGR4M5YKSENNPUIX',
+      destination: 'GA3TOQO3RYBVTUAV2HRPSSMAZTCDUUWPNDTPSLI5N3BPE5PTNXKS4WSO',
+      amount: '250000001',
+    })
   })
 })

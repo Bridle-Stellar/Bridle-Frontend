@@ -12,6 +12,7 @@ import { OnboardingPage } from './pages/OnboardingPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { PolicyPage } from './pages/PolicyPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { PaymentSimulatorPage } from './pages/PaymentSimulatorPage'
 import { TransactionsPage } from './pages/TransactionsPage'
 
 // Vite's `base` (set for the GitHub Pages demo, which is served from a
@@ -41,6 +42,7 @@ function AuthGate() {
         <Route path="transactions" element={<TransactionsPage />} />
         <Route path="policy" element={<PolicyPage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route path="simulator" element={<PaymentSimulatorPage />} />
         <Route path="onboarding" element={<OnboardingPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

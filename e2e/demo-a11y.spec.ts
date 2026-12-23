@@ -79,6 +79,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByText('The emergency stop was turned on')).toBeVisible()
       await scan(page, testInfo, 'alerts')
 
+      await page.getByRole('link', { name: 'Simulator' }).click()
+      await expect(page.getByRole('heading', { name: 'Payment simulator' })).toBeVisible()
+      await scan(page, testInfo, 'simulator')
+
       // A full page load resets the demo session, so reconnect on the onboarding URL.
       await page.goto('/onboarding')
       await page.getByRole('button', { name: 'Open demo dashboard' }).click()

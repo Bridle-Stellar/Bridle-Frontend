@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { to: '/transactions', label: 'Transactions', end: false },
   { to: '/policy', label: 'Policy', end: false },
   { to: '/settings', label: 'Settings', end: false },
+  { to: '/simulator', label: 'Simulator', end: false },
 ]
 
 export function AppShell() {
