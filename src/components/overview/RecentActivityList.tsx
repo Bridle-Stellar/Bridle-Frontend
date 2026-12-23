@@ -3,6 +3,7 @@ import type { TransactionOut } from '../../api/types'
 import { formatRelativeTime, shortenAddress } from '../../lib/format'
 import { describeRejection } from '../../lib/rejectionReasons'
 import { Card } from '../common/Card'
+import { FirstStepsHint } from '../common/FirstStepsHint'
 import { MoneyAmount } from '../common/MoneyAmount'
 import { StatusPill } from '../common/StatusPill'
 import { X402Badge } from '../common/X402Badge'
@@ -19,7 +20,10 @@ export function RecentActivityList({ transactions }: { transactions: Transaction
       }
     >
       {transactions.length === 0 ? (
-        <p className="text-sm text-ink-muted">No activity yet.</p>
+        <>
+          <p className="text-sm text-ink-muted">No activity yet.</p>
+          <FirstStepsHint />
+        </>
       ) : (
         <ul className="divide-y divide-border">
           {transactions.map((tx) => (

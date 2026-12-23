@@ -25,6 +25,10 @@ export function TransactionsPage() {
   }
 
   const token = transactions.data?.items[0]?.token ?? 'native'
+  // While a changed filter loads, `data` is still the previous result, so an
+  // empty page then doesn't mean there is no history.
+  const hasFilters =
+    Boolean(filters.status || filters.destination || filters.start_date || filters.end_date) || transactions.isPlaceholderData
 
   return (
     <div className="space-y-4">
@@ -48,7 +52,14 @@ export function TransactionsPage() {
       ) : transactions.isError ? (
         <ErrorState message={describeError(transactions.error)} onRetry={() => transactions.refetch()} />
       ) : (
-        transactions.data && <TransactionTable page={transactions.data} onPageChange={setOffset} />
+        transactions.data && (
+          <TransactionTable
+            page={transactions.data}
+            onPageChange={setOffset}
+            hasFilters={hasFilters}
+            onClearFilters={() => handleFiltersChange({})}
+          />
+        )
       )}
     </div>
   )
