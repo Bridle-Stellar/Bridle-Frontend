@@ -13,9 +13,11 @@ interface AllowlistManagerProps {
   error: string | null
   /** Set by the "Approve this destination" shortcut on a blocked payment. */
   suggestedDestination?: string
+  /** Reports whether the owner has typed a label or address that isn't saved yet. */
+  onDirtyChange?: (dirty: boolean) => void
 }
 
-export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error, suggestedDestination }: AllowlistManagerProps) {
+export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error, suggestedDestination, onDirtyChange }: AllowlistManagerProps) {
   const [destination, setDestination] = useState(suggestedDestination ?? '')
   const labelRef = useRef<HTMLInputElement>(null)
   const suggestionAlreadyListed = suggestedDestination !== undefined && allowlist.some((entry) => entry.destination === suggestedDestination)
@@ -29,6 +31,13 @@ export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error, su
   const [category, setCategory] = useState('')
   const [confirmAdd, setConfirmAdd] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null)
+
+  // A destination a shortcut pre-filled doesn't count until the owner changes it or adds a label.
+  const dirty = category.trim() !== '' || destination !== (suggestedDestination ?? '')
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+    return () => onDirtyChange?.(false)
+  }, [dirty, onDirtyChange])
 
   const destinationValid = looksLikeStellarAddress(destination)
   const categoryValid = category.trim().length > 0

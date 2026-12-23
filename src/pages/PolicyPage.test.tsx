@@ -1,4 +1,6 @@
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Link } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { json, mockBackend, mockBackendDown } from '../test/mockFetch'
 import { policy } from '../test/fixtures'
@@ -98,5 +100,77 @@ describe('PolicyPage: shortcuts from a blocked payment', () => {
     renderWithProviders(<PolicyPage />, { route: '/policy?fix=per-call-max&amount=lots' })
     expect(await screen.findByRole('textbox', { name: 'Per-call max' })).toHaveValue('25')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('PolicyPage: unsaved-changes guard', () => {
+  function renderWithLinks(route = '/policy') {
+    mockBackend({ '/policy': () => json(policy()) })
+    return renderWithProviders(
+      <>
+        <Link to="/settings">Go to settings</Link>
+        <PolicyPage />
+      </>,
+      { route },
+    )
+  }
+
+  it('does not interrupt navigation when nothing was edited', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithLinks()
+    await screen.findByRole('textbox', { name: 'Daily cap' })
+    await user.click(screen.getByRole('link', { name: 'Go to settings' }))
+    expect(router.state.location.pathname).toBe('/settings')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('asks before a link discards an edited limit, and stays put on "Keep editing"', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithLinks()
+    const input = await screen.findByRole('textbox', { name: 'Daily cap' })
+    await user.clear(input)
+    await user.type(input, '150')
+    await user.click(screen.getByRole('link', { name: 'Go to settings' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })
+    expect(dialog).not.toHaveTextContent('Signs on network')
+    expect(screen.getByRole('button', { name: 'Keep editing' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Keep editing' }))
+    expect(router.state.location.pathname).toBe('/policy')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Daily cap' })).toHaveValue('150')
+  })
+
+  it('leaves and drops the draft on "Discard and leave"', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithLinks()
+    await user.type(await screen.findByRole('textbox', { name: 'Destination label' }), 'Draft')
+    await user.click(screen.getByRole('link', { name: 'Go to settings' }))
+    await user.click(await screen.findByRole('button', { name: 'Discard and leave' }))
+    expect(router.state.location.pathname).toBe('/settings')
+  })
+
+  it('also guards the browser back button', async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithLinks('/')
+    await act(() => router.navigate('/policy'))
+    const input = await screen.findByRole('textbox', { name: 'Per-call max' })
+    await user.clear(input)
+    await user.type(input, '30')
+
+    await act(() => router.navigate(-1))
+    await screen.findByRole('dialog', { name: 'Discard unsaved changes?' })
+    expect(router.state.location.pathname).toBe('/policy')
+
+    await user.click(screen.getByRole('button', { name: 'Discard and leave' }))
+    expect(router.state.location.pathname).toBe('/')
+  })
+
+  it("doesn't treat a value a shortcut pre-filled as an unsaved draft", async () => {
+    const user = userEvent.setup()
+    const { router } = renderWithLinks('/policy?fix=allowlist&destination=GCXYNOH5B62Y4LBWCMWZKFJN62NGAIUHMEQTSOKVBR6OTU3GFL7SHJJ7')
+    await screen.findByRole('textbox', { name: 'Destination Stellar address' })
+    await user.click(screen.getByRole('link', { name: 'Go to settings' }))
+    expect(router.state.location.pathname).toBe('/settings')
   })
 })
