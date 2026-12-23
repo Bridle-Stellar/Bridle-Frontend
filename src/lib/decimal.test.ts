@@ -112,6 +112,11 @@ describe('zero-decimal tokens', () => {
     expect(d.formatMoney('42', WHOLE)).toBe('42 CAWH…AAAA')
   })
 
+  it('formats zero without producing NaN', async () => {
+    const d = await load()
+    expect(d.formatMoney('0', WHOLE)).toBe('0 CAWH…AAAA')
+  })
+
   it('rejects any fractional amount', async () => {
     const d = await load()
     expect(() => d.toSmallestUnit('1.5', WHOLE)).toThrow(/only supports whole amounts/)
