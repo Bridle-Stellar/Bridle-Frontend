@@ -192,3 +192,16 @@ export interface PolicyState {
   /** 0.2+: when Bridle Backend read these values from the chain. */
   fetched_at?: string
 }
+
+export interface PolicyPreviewRequest {
+  agent: string
+  destination: string
+  /** Smallest-unit integer as a decimal string. */
+  amount: string
+}
+
+export interface PolicyPreviewResponse {
+  outcome: 'allowed' | 'blocked'
+  reason: RejectionReason | null
+  message: string | null
+}

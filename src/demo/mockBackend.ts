@@ -15,6 +15,8 @@ import type {
   AllowlistEntry,
   DestinationSpend,
   PaymentStatus,
+  PolicyPreviewRequest,
+  PolicyPreviewResponse,
   PolicyState,
   RejectionReason,
   SpendSummary,
@@ -288,6 +290,24 @@ function applyPolicyWrite(s: DemoState, path: string, body: Record<string, unkno
   }
 }
 
+function previewPolicySpend(s: DemoState, request: PolicyPreviewRequest, now: Date): PolicyPreviewResponse {
+  if (!/^[1-9]\d*$/.test(request.amount)) throw new ApiError(422, 'Preview amount must be a positive smallest-unit integer.')
+
+  const spend = spendToday(s, now)
+  let reason: RejectionReason | null = null
+  if (!s.policy.agents.includes(request.agent)) reason = 'chain_authorization_denied'
+  else if (s.policy.kill_switch_active) reason = 'kill_switch_active'
+  else if (!s.policy.allowlist.some((entry) => entry.destination === request.destination)) reason = 'destination_not_allowlisted'
+  else if (new Decimal(request.amount).greaterThan(s.policy.per_call_max)) reason = 'per_call_max_exceeded'
+  else if (spend.spent.plus(request.amount).greaterThan(spend.cap)) reason = 'daily_cap_exceeded'
+
+  return {
+    outcome: reason ? 'blocked' : 'allowed',
+    reason,
+    message: reason ? REJECTION_DETAIL[reason] : null,
+  }
+}
+
 const LATENCY_MS = 200
 
 /** Answers one Bridle Backend request from demo state. Same contract as src/api/client.ts's request(). */
@@ -299,6 +319,12 @@ export async function demoRequest<T>(path: string, init?: RequestInit): Promise<
   const url = new URL(path, 'http://demo.invalid')
   const method = (init?.method ?? 'GET').toUpperCase()
   const route = url.pathname
+
+  if (method === 'POST' && route === '/policy/preview') {
+    const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as PolicyPreviewRequest) : null
+    if (!body) throw new ApiError(422, 'Preview request body is required.')
+    return previewPolicySpend(s, body, now) as T
+  }
 
   if (method === 'POST' && route.startsWith('/policy/')) {
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {}
