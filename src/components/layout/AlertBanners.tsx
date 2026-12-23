@@ -1,10 +1,20 @@
 import { Link } from 'react-router-dom'
 import { useAlerts } from '../../hooks/useAlerts'
+import { focusRegion } from '../../lib/focus'
 import { MoneyAmount } from '../common/MoneyAmount'
 
 function DismissButton({ onClick, label }: { onClick: () => void; label: string }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} className="shrink-0 rounded-md px-2 py-1 text-sm font-medium text-ink-muted hover:bg-paper">
+    <button
+      type="button"
+      onClick={() => {
+        // This button disappears with its alert.
+        focusRegion()
+        onClick()
+      }}
+      aria-label={label}
+      className="shrink-0 rounded-md px-2 py-1 text-sm font-medium text-ink-muted hover:bg-paper"
+    >
       Dismiss
     </button>
   )

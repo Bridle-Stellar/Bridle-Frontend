@@ -79,4 +79,43 @@ describe('ConfirmDialog', () => {
     await user.keyboard('{Escape}')
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
+
+  it('holds focus on the dialog while a signature is in flight, then hands it to Cancel', () => {
+    const dialogWith = (busy: boolean) => <ConfirmDialog open title="Halt?" busy={busy} onConfirm={vi.fn()} onCancel={vi.fn()} />
+    const { rerender } = render(dialogWith(false))
+    rerender(dialogWith(true))
+    expect(screen.getByRole('dialog')).toHaveFocus()
+    rerender(dialogWith(false))
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus()
+  })
+
+  it.each(['removed', 'disabled'] as const)('focuses the surrounding card when the opener was %s', async (change) => {
+    const user = userEvent.setup()
+    function ChangingHarness() {
+      const [open, setOpen] = useState(false)
+      const [changed, setChanged] = useState(false)
+      return (
+        <section aria-label="Card">
+          {!(changed && change === 'removed') && (
+            <button type="button" disabled={changed && change === 'disabled'} onClick={() => setOpen(true)}>
+              Remove
+            </button>
+          )}
+          <ConfirmDialog
+            open={open}
+            title="Remove?"
+            onConfirm={() => {
+              setChanged(true)
+              setOpen(false)
+            }}
+            onCancel={() => setOpen(false)}
+          />
+        </section>
+      )
+    }
+    render(<ChangingHarness />)
+    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    await user.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(screen.getByRole('region', { name: 'Card' })).toHaveFocus()
+  })
 })

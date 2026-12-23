@@ -67,6 +67,7 @@ describe('OnboardingWizard', () => {
     await user.click(screen.getByRole('button', { name: 'Sign & set up policy' }))
 
     expect(await screen.findByText('Policy is set up')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Go to Overview' })).toHaveFocus()
     expect(signAndSubmit).toHaveBeenCalledTimes(3)
     expect(api.buildSetDailyCapTx).toHaveBeenCalledWith(expect.objectContaining({ daily_cap: '500000000' }))
     expect(api.buildSetPerCallMaxTx).toHaveBeenCalledWith(expect.objectContaining({ per_call_max: '50000000' }))
