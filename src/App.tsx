@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Suspense, lazy } from 'react'
 import { ConnectWallet } from './components/onboarding/ConnectWallet'
 import { LoadingState } from './components/common/LoadingState'
 import { AppShell } from './components/layout/AppShell'
@@ -8,11 +9,12 @@ import { WalletProvider } from './context/WalletContext'
 import { useWallet } from './context/walletState'
 import { DEMO_MODE } from './demo/demoMode'
 import { isRetryable } from './lib/userMessage'
-import { OnboardingPage } from './pages/OnboardingPage'
-import { OverviewPage } from './pages/OverviewPage'
-import { PolicyPage } from './pages/PolicyPage'
-import { SettingsPage } from './pages/SettingsPage'
-import { TransactionsPage } from './pages/TransactionsPage'
+
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })))
+const OverviewPage = lazy(() => import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage })))
+const PolicyPage = lazy(() => import('./pages/PolicyPage').then((m) => ({ default: m.PolicyPage })))
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const TransactionsPage = lazy(() => import('./pages/TransactionsPage').then((m) => ({ default: m.TransactionsPage })))
 
 // Vite's `base` (set for the GitHub Pages demo, which is served from a
 // subpath); '/' everywhere else.
@@ -28,23 +30,33 @@ const queryClient = new QueryClient({
   },
 })
 
+function RouteFallback({ label }: { label: string }) {
+  return (
+    <div role="status" aria-live="polite" aria-busy="true">
+      <LoadingState label={label} />
+    </div>
+  )
+}
+
 function AuthGate() {
   const { status } = useWallet()
 
-  if (status === 'checking') return <LoadingState label="Checking wallet…" />
+  if (status === 'checking') return <LoadingState label="Checking wallet..." />
   if (status !== 'connected') return <ConnectWallet />
 
   return (
-    <Routes>
-      <Route element={<AppShell />}>
-        <Route index element={<OverviewPage />} />
-        <Route path="transactions" element={<TransactionsPage />} />
-        <Route path="policy" element={<PolicyPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="onboarding" element={<OnboardingPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <Suspense fallback={<RouteFallback label="Loading page..." />}>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<OverviewPage />} />
+          <Route path="transactions" element={<TransactionsPage />} />
+          <Route path="policy" element={<PolicyPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="onboarding" element={<OnboardingPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
   )
 }
 

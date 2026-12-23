@@ -1,15 +1,26 @@
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
 import { ExportCsvButton } from '../components/transactions/ExportCsvButton'
-import { SpendOverTimeChart } from '../components/transactions/SpendOverTimeChart'
 import { TransactionFilters, type FilterState } from '../components/transactions/TransactionFilters'
 import { TransactionTable } from '../components/transactions/TransactionTable'
 import { useStats } from '../hooks/useStats'
 import { useTransactions } from '../hooks/useTransactions'
 import { describeError } from '../lib/userMessage'
 
+const SpendOverTimeChart = lazy(() =>
+  import('../components/transactions/SpendOverTimeChart').then((m) => ({ default: m.SpendOverTimeChart })),
+)
+
 const PAGE_SIZE = 20
+
+function ChartFallback() {
+  return (
+    <div role="status" aria-live="polite" aria-busy="true">
+      <LoadingState label="Loading chart..." />
+    </div>
+  )
+}
 
 export function TransactionsPage() {
   const [filters, setFilters] = useState<FilterState>({})
@@ -34,17 +45,21 @@ export function TransactionsPage() {
       </div>
 
       {stats.isLoading ? (
-        <LoadingState label="Loading chart…" />
+        <LoadingState label="Loading chart..." />
       ) : stats.isError ? (
         <ErrorState message="Couldn't load the spend chart." onRetry={() => stats.refetch()} />
       ) : (
-        stats.data && <SpendOverTimeChart buckets={stats.data.over_time} token={token} />
+        stats.data && (
+          <Suspense fallback={<ChartFallback />}>
+            <SpendOverTimeChart buckets={stats.data.over_time} token={token} />
+          </Suspense>
+        )
       )}
 
       <TransactionFilters value={filters} onChange={handleFiltersChange} />
 
       {transactions.isLoading ? (
-        <LoadingState label="Loading transactions…" />
+        <LoadingState label="Loading transactions..." />
       ) : transactions.isError ? (
         <ErrorState message={describeError(transactions.error)} onRetry={() => transactions.refetch()} />
       ) : (
