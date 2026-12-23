@@ -4,6 +4,11 @@ Bridle Frontend asks an owner's wallet to sign transactions that change
 how much an AI agent can spend. Bugs here can move or lock up real funds,
 so please report them privately.
 
+What this dashboard is meant to protect against, with each mitigation
+tied to the code that provides it, is written up in
+[docs/THREAT_MODEL.md](docs/THREAT_MODEL.md). The contract's threat model
+lives in the [Bridle-Contract repo](https://github.com/Bridle-Stellar/Bridle-Contract/blob/main/docs/THREAT_MODEL.md).
+
 ## Reporting a vulnerability
 
 **Do not open a public issue, discussion, or PR for a security problem.**
