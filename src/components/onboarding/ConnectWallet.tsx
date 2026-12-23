@@ -1,5 +1,6 @@
 import { useWallet } from '../../context/walletState'
 import { DEMO_MODE } from '../../demo/demoMode'
+import { ExternalLink } from '../common/ExternalLink'
 import { NetworkChip } from '../layout/NetworkChip'
 
 export function ConnectWallet() {
@@ -25,14 +26,12 @@ export function ConnectWallet() {
         <div className="mt-6 rounded-lg border border-warning bg-warning-soft p-4 text-sm">
           <p className="font-medium text-ink">Freighter isn't installed</p>
           <p className="mt-1 text-ink-muted">Bridle uses the Freighter wallet extension to sign policy changes with your own key.</p>
-          <a
+          <ExternalLink
             href="https://www.freighter.app/"
-            target="_blank"
-            rel="noreferrer"
             className="mt-3 inline-block font-medium text-accent hover:text-accent-hover"
           >
             Install Freighter →
-          </a>
+          </ExternalLink>
         </div>
       ) : (
         <button
