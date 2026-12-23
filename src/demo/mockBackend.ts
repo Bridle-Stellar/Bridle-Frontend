@@ -13,10 +13,10 @@ import Decimal from 'decimal.js'
 import { ApiError } from '../api/client'
 import type {
   AllowlistEntry,
+  BackendRejectionReason,
   DestinationSpend,
   PaymentStatus,
   PolicyState,
-  RejectionReason,
   SpendSummary,
   StatsBucket,
   StatsResponse,
@@ -36,7 +36,7 @@ const DEST = {
   unknown: 'GBIUNIILM7UWHF6UAJIOSKTNDFQAGLXAPBQJ37N5TPJKPX5FH675OYKE',
 }
 
-const REJECTION_DETAIL: Record<RejectionReason, string> = {
+const REJECTION_DETAIL: Record<BackendRejectionReason, string> = {
   destination_not_allowlisted: 'Destination is not on the allowlist.',
   per_call_max_exceeded: 'Amount exceeds the per-call maximum.',
   daily_cap_exceeded: 'Exceeds remaining daily budget.',
@@ -60,7 +60,7 @@ interface Seed {
   at: number
   dest: keyof typeof DEST
   amount: string
-  reason?: RejectionReason
+  reason?: BackendRejectionReason
   /** An x402 payment: approved, settled by the API's facilitator, so no payment hash. */
   x402?: true
 }

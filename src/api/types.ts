@@ -15,7 +15,8 @@
 
 export type PaymentStatus = 'approved' | 'rejected'
 
-export type RejectionReason =
+/** Structured rejection codes emitted by Bridle Backend. */
+export type BackendRejectionReason =
   | 'destination_not_allowlisted'
   | 'per_call_max_exceeded'
   | 'daily_cap_exceeded'
@@ -23,8 +24,21 @@ export type RejectionReason =
   | 'chain_authorization_denied'
   | 'upstream_error'
 
+/** Normal decline variants from the contract, in snake_case form. */
+export type ContractRejectionReason =
+  | 'kill_switch_active'
+  | 'unknown_agent'
+  | 'invalid_amount'
+  | 'wrong_token'
+  | 'destination_not_allowed'
+  | 'exceeds_per_call_max'
+  | 'exceeds_daily_cap'
+
+/** Backend codes plus raw contract variants that may be surfaced directly. */
+export type RejectionReason = BackendRejectionReason | ContractRejectionReason
+
 export interface RejectionDetail {
-  reason: RejectionReason
+  reason: BackendRejectionReason
   message: string
 }
 
