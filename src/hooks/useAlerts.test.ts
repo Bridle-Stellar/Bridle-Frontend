@@ -172,6 +172,16 @@ describe('useAlerts: emergency stop changes', () => {
     expect(result.current.killSwitch?.active).toBe(false)
   })
 
+  it('still reports a change when another tab saw and saved it first', async () => {
+    const backend = liveBackend({ policy: { kill_switch_active: false } })
+    const { result } = await renderAlerts()
+
+    writeLastKillSwitch(OWNER, true)
+    backend.state.policy = { kill_switch_active: true }
+    await advance(POLICY_POLL_MS)
+    expect(result.current.killSwitch?.active).toBe(true)
+  })
+
   it('reports a change made since this browser last looked', async () => {
     writeLastKillSwitch(OWNER, false)
     liveBackend({ policy: { kill_switch_active: true } })
