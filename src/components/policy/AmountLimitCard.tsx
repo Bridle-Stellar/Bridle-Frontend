@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Card } from '../common/Card'
 import { ConfirmDialog } from '../common/ConfirmDialog'
 import { DiffRow } from '../common/DiffRow'
@@ -22,6 +22,7 @@ interface AmountLimitCardProps {
   saving: boolean
   saveError: string | null
   suggestion?: LimitSuggestion
+  onDraftChange?: (dirty: boolean) => void
 }
 
 /** Shared by the daily cap and per-call max forms — same shape, different contract call. */
@@ -51,13 +52,27 @@ function UnverifiedLimitCard({ title, helpText, currentSmallestUnit, token }: Am
   )
 }
 
-function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, onSave, saving, saveError, suggestion }: AmountLimitCardProps) {
+function EditableAmountLimitCard({
+  title,
+  helpText,
+  currentSmallestUnit,
+  token,
+  onSave,
+  saving,
+  saveError,
+  suggestion,
+  onDraftChange,
+}: AmountLimitCardProps) {
   const currentDisplay = toDisplayAmount(currentSmallestUnit, token)
   // A shortcut only proposes a raise. If the limit is already high enough
   // (the owner changed it since the payment was blocked), say so instead.
   const suggestionNeeded = suggestion !== undefined && BigInt(suggestion.smallestUnit) > BigInt(currentSmallestUnit)
   const [draft, setDraft] = useState(() => (suggestionNeeded ? toDisplayAmount(suggestion.smallestUnit, token) : currentDisplay))
   const [confirmOpen, setConfirmOpen] = useState(suggestionNeeded)
+
+  useEffect(() => {
+    onDraftChange?.(draft !== currentDisplay)
+  }, [currentDisplay, draft, onDraftChange])
 
   const valid = isValidAmountInput(draft, token)
   let newSmallestUnit: string | null = null

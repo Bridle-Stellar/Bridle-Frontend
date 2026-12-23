@@ -1,9 +1,38 @@
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Link, Route, Routes, useNavigate } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import { json, mockBackend, mockBackendDown } from '../test/mockFetch'
 import { policy } from '../test/fixtures'
 import { renderWithProviders } from '../test/renderWithProviders'
 import { PolicyPage } from './PolicyPage'
+
+function PolicyNavigationHarness() {
+  return (
+    <Routes>
+      <Route
+        path="/policy"
+        element={
+          <>
+            <PolicyPage />
+            <Link to="/next">Leave policy</Link>
+            <BackButton />
+          </>
+        }
+      />
+      <Route path="/next" element={<p>Next page</p>} />
+    </Routes>
+  )
+}
+
+function BackButton() {
+  const navigate = useNavigate()
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Back
+    </button>
+  )
+}
 
 describe('PolicyPage', () => {
   it('renders current limits, allowlist and emergency stop from GET /policy', async () => {
@@ -27,6 +56,58 @@ describe('PolicyPage', () => {
     mockBackendDown()
     renderWithProviders(<PolicyPage />)
     expect(await screen.findByText("Can't reach Bridle right now")).toBeInTheDocument()
+  })
+
+  it('guards navigation away from a changed policy limit and allows staying or discarding', async () => {
+    const user = userEvent.setup()
+    mockBackend({ '/policy': () => json(policy()) })
+    renderWithProviders(<PolicyNavigationHarness />, { route: '/policy' })
+
+    const dailyCap = await screen.findByRole('textbox', { name: 'Daily cap' })
+    await user.clear(dailyCap)
+    await user.type(dailyCap, '120')
+    await user.click(screen.getByRole('link', { name: 'Leave policy' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Discard unsaved changes?' })
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(dialog).toHaveAccessibleDescription('Your policy edits haven’t been saved. Leave this page and discard them?')
+    const stayButton = screen.getByRole('button', { name: 'Stay on page' })
+    const discardButton = screen.getByRole('button', { name: 'Discard changes' })
+    expect(stayButton).toHaveFocus()
+    await user.keyboard('x')
+    expect(dialog).toBeInTheDocument()
+    await user.tab()
+    expect(discardButton).toHaveFocus()
+    await user.tab()
+    expect(stayButton).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(discardButton).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(stayButton).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Stay on page' }))
+    expect(screen.getByRole('link', { name: 'Leave policy' })).toHaveFocus()
+    expect(screen.getByRole('textbox', { name: 'Daily cap' })).toHaveValue('120')
+
+    await user.click(screen.getByRole('link', { name: 'Leave policy' }))
+    await user.click(screen.getByRole('button', { name: 'Discard changes' }))
+    expect(await screen.findByText('Next page')).toBeInTheDocument()
+  })
+
+  it('guards browser back while an allowlist draft is present', async () => {
+    const user = userEvent.setup()
+    mockBackend({ '/policy': () => json(policy()) })
+    renderWithProviders(<PolicyNavigationHarness />, { initialEntries: ['/next', '/policy'] })
+
+    const destination = await screen.findByRole('textbox', { name: 'Destination Stellar address' })
+    await user.type(destination, 'G')
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(screen.getByRole('dialog', { name: 'Discard unsaved changes?' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('textbox', { name: 'Destination Stellar address' })).toHaveValue('G')
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await user.click(screen.getByRole('button', { name: 'Discard changes' }))
+    expect(await screen.findByText('Next page')).toBeInTheDocument()
   })
 })
 

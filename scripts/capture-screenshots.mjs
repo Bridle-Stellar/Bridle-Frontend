@@ -61,6 +61,15 @@ try {
   await page.screenshot({ path: `${OUT}/policy-confirm.png` }) // viewport only: the dialog's backdrop is viewport-sized
   await page.getByRole('button', { name: 'Cancel' }).click()
 
+  // Unsaved policy draft, with the leave-page guard open
+  await dailyCap.fill('100')
+  await page.getByRole('textbox', { name: 'Destination label' }).fill('Draft destination')
+  await page.getByRole('link', { name: 'Transactions' }).click()
+  await page.getByRole('dialog', { name: 'Discard unsaved changes?' }).waitFor()
+  await page.screenshot({ path: `${OUT}/policy-unsaved.png` })
+  await page.getByRole('button', { name: 'Stay on page' }).click()
+  await page.getByRole('textbox', { name: 'Destination label' }).fill('')
+
   // Emergency stop on
   await page.getByRole('button', { name: 'Stop all spending' }).click()
   await page.getByRole('button', { name: 'Sign & stop spending' }).click()

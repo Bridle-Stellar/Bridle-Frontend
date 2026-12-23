@@ -57,6 +57,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByRole('dialog')).toBeVisible()
       await scan(page, testInfo, 'policy-confirm-dialog')
       await page.getByRole('button', { name: 'Cancel' }).click()
+      await dailyCap.fill('100')
 
       await page.getByRole('button', { name: 'Stop all spending' }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
