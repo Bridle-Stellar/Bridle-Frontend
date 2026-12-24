@@ -141,6 +141,8 @@ The demo answers `GET /policy` the way Bridle Backend 0.2.0 does, and
 its transaction list includes one sample x402 payment.
 
 The `Deploy demo` workflow publishes `main` to GitHub Pages.
+For a guided walkthrough of every screen, see [Your first 10 minutes with
+Bridle](docs/TOUR.md).
 
 ### Wallet requirements
 
