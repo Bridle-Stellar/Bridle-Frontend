@@ -34,8 +34,8 @@ export interface TransactionOut {
   agent: string | null
   destination: string
   token: string
-  /** Smallest-unit amount. See UNIT CONVENTION above. */
-  amount: number
+  /** Smallest-unit amount as an exact decimal string. See UNIT CONVENTION above. */
+  amount: string
   status: PaymentStatus
   rejection_reason: RejectionReason | null
   detail: string | null
@@ -65,14 +65,14 @@ export interface SpendSummary {
   period_start: string
   period_end: string
   token: string
-  total_spent: number
-  cap: number
-  remaining: number
+  total_spent: string
+  cap: string
+  remaining: string
 }
 
 export interface DestinationSpend {
   destination: string
-  total_spent: number
+  total_spent: string
   payment_count: number
 }
 
@@ -80,7 +80,7 @@ export interface StatsBucket {
   period_start: string
   approved_count: number
   rejected_count: number
-  approved_amount: number
+  approved_amount: string
 }
 
 export interface StatsResponse {

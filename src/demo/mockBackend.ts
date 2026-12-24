@@ -119,7 +119,7 @@ function seedTransactions(now: Date): TransactionOut[] {
       agent: AGENT,
       destination: DEST[seed.dest],
       token: TOKEN,
-      amount: Number(xlm(seed.amount)),
+      amount: xlm(seed.amount),
       status,
       rejection_reason: seed.reason ?? null,
       detail: seed.reason ? REJECTION_DETAIL[seed.reason] : seed.x402 ? X402_DETAIL : null,
@@ -186,9 +186,9 @@ function summary(s: DemoState, now: Date): SpendSummary {
     period_start: start.toISOString(),
     period_end: new Date(start.getTime() + DAY_MS).toISOString(),
     token: TOKEN,
-    total_spent: spent.toNumber(),
-    cap: cap.toNumber(),
-    remaining: remaining.toNumber(),
+    total_spent: spent.toFixed(0),
+    cap: cap.toFixed(0),
+    remaining: remaining.toFixed(0),
   }
 }
 
@@ -238,15 +238,15 @@ function stats(s: DemoState, query: URLSearchParams): StatsResponse {
   }
 
   const by_destination: DestinationSpend[] = [...byDest.entries()]
-    .map(([destination, v]) => ({ destination, total_spent: v.total.toNumber(), payment_count: v.count }))
-    .sort((a, b) => b.total_spent - a.total_spent)
+    .map(([destination, v]) => ({ destination, total_spent: v.total.toFixed(0), payment_count: v.count }))
+    .sort((a, b) => new Decimal(b.total_spent).comparedTo(new Decimal(a.total_spent)) ?? 0)
   const over_time: StatsBucket[] = [...buckets.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([period_start, v]) => ({
       period_start,
       approved_count: v.approved,
       rejected_count: v.rejected,
-      approved_amount: v.amount.toNumber(),
+      approved_amount: v.amount.toFixed(0),
     }))
   return { by_destination, over_time }
 }

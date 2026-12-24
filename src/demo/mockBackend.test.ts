@@ -16,9 +16,9 @@ describe('demo mock backend', () => {
   it("summarizes today's approved spend against the cap in smallest units", async () => {
     const summary = await demoRequest<SpendSummary>('/transactions/summary')
     expect(summary.token).toBe('native')
-    expect(summary.cap).toBe(1_000_000_000) // 100 XLM
-    expect(summary.total_spent).toBe(550_000_000) // 55 XLM
-    expect(summary.remaining).toBe(450_000_000)
+    expect(summary.cap).toBe('1000000000') // 100 XLM
+    expect(summary.total_spent).toBe('550000000') // 55 XLM
+    expect(summary.remaining).toBe('450000000')
   })
 
   it('filters and paginates transactions like the real endpoint', async () => {
@@ -52,7 +52,7 @@ describe('demo mock backend', () => {
   it('buckets stats by day', async () => {
     const stats = await demoRequest<StatsResponse>('/transactions/stats?bucket=day')
     expect(stats.over_time.length).toBeGreaterThan(5)
-    expect(stats.by_destination[0].total_spent).toBeGreaterThan(0)
+    expect(stats.by_destination[0].total_spent).not.toBe('0')
   })
 
   it('404s on routes the backend does not have', async () => {
