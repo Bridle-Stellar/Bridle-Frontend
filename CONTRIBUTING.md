@@ -49,9 +49,10 @@ npm audit --audit-level=high
   stubbed: use `renderWithProviders` and `mockBackend` from `src/test/`.
 - Every error shown in the UI goes through `describeError`
   (`src/lib/userMessage.ts`). Never render `err.message` directly.
-- Every screen must stay at **0 serious/critical axe violations** in both
-  colour schemes (`e2e/demo-a11y.spec.ts`). Run it with
-  `A11Y_REPORT_ONLY=1` to print counts without failing.
+- Every screen must stay at **0 serious/critical axe violations** in light,
+  dark, and high-contrast (`forced-colors: active`) modes
+  (`e2e/demo-a11y.spec.ts`). Run it with `A11Y_REPORT_ONLY=1` to print
+  counts without failing.
 - **Windows note:** if *every* test file fails at load with "Vitest failed
   to find the current suite", re-run from PowerShell or cmd. We've only seen
   this when Vitest is launched from Git Bash on Windows, usually right after
