@@ -97,6 +97,10 @@ Dependencies point downward: `pages -> hooks/components -> api/lib`.
 `api/` and `lib/` must not import React or anything from `components/` or
 `pages/`.
 
+To add a new screen, follow [docs/ADDING_A_PAGE.md](docs/ADDING_A_PAGE.md):
+it walks through routing (lazy-loaded pages), data hooks, tests and the
+a11y checks using an existing page as the example.
+
 ## Money-handling rule
 
 Every amount from Bridle Backend is an integer in the token's smallest

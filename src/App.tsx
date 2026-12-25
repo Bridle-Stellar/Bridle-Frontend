@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { ConnectWallet } from './components/onboarding/ConnectWallet'
 import { ErrorBoundary } from './components/common/ErrorBoundary'
@@ -9,11 +10,15 @@ import { WalletProvider } from './context/WalletContext'
 import { useWallet } from './context/walletState'
 import { DEMO_MODE } from './demo/demoMode'
 import { isRetryable } from './lib/userMessage'
-import { OnboardingPage } from './pages/OnboardingPage'
-import { OverviewPage } from './pages/OverviewPage'
-import { PolicyPage } from './pages/PolicyPage'
-import { SettingsPage } from './pages/SettingsPage'
-import { TransactionsPage } from './pages/TransactionsPage'
+
+// Pages are code-split so the first screen (the connect gate) stays small.
+// Named exports need the .then(...) adapter to match React.lazy's default shape.
+// See docs/ADDING_A_PAGE.md.
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })))
+const OverviewPage = lazy(() => import('./pages/OverviewPage').then((m) => ({ default: m.OverviewPage })))
+const PolicyPage = lazy(() => import('./pages/PolicyPage').then((m) => ({ default: m.PolicyPage })))
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const TransactionsPage = lazy(() => import('./pages/TransactionsPage').then((m) => ({ default: m.TransactionsPage })))
 
 // Vite's `base` (set for the GitHub Pages demo, which is served from a
 // subpath); '/' everywhere else.
@@ -36,16 +41,18 @@ function AuthGate() {
   if (status !== 'connected') return <ConnectWallet />
 
   return (
-    <Routes>
-      <Route element={<AppShell />}>
-        <Route index element={<OverviewPage />} />
-        <Route path="transactions" element={<TransactionsPage />} />
-        <Route path="policy" element={<PolicyPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="onboarding" element={<OnboardingPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <Suspense fallback={<LoadingState label="Loading page…" />}>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<OverviewPage />} />
+          <Route path="transactions" element={<TransactionsPage />} />
+          <Route path="policy" element={<PolicyPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="onboarding" element={<OnboardingPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
   )
 }
 
