@@ -101,6 +101,17 @@ describe('transactionsToCsv', () => {
   it('writes only a header when there is nothing to export', () => {
     expect(transactionsToCsv([])).toBe(`${TRANSACTION_CSV_COLUMNS.join(',')}\r\n`)
   })
+
+  it('sanitizes and truncates untrusted text fields', () => {
+    const csv = transactionsToCsv([tx({ id: `tx\u202E\u0000${'x'.repeat(200)}`, detail: `safe\u202E detail${'y'.repeat(600)}` })])
+    expect(csv).not.toContain('\u202E')
+    expect(csv).not.toContain('\u0000')
+
+    const [, line] = csv.trimEnd().split('\r\n')
+    const cells = parseLine(line)
+    expect(cells[1].length).toBeLessThanOrEqual(129)
+    expect(cells[TRANSACTION_CSV_COLUMNS.indexOf('detail')].length).toBeLessThanOrEqual(513)
+  })
 })
 
 describe('exportFilename', () => {

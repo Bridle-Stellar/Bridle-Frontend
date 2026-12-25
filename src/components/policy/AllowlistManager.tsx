@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AllowlistEntry } from '../../api/types'
 import { looksLikeStellarAddress } from '../../lib/stellarAddress'
+import { sanitizeText } from '../../lib/untrustedText'
 import { Card } from '../common/Card'
 import { ConfirmDialog } from '../common/ConfirmDialog'
 import { DiffRow } from '../common/DiffRow'
@@ -201,8 +202,8 @@ export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error, su
         {visibleEntries.map((entry) => (
           <li key={entry.destination} className="flex items-center justify-between gap-3 p-3 text-sm">
             <div className="min-w-0">
-              <p className="truncate font-medium text-ink">{entry.category}</p>
-              <p className="truncate font-mono text-xs text-ink-muted">{entry.destination}</p>
+              <p className="truncate font-medium text-ink">{sanitizeText(entry.category, 64)}</p>
+              <p className="truncate font-mono text-xs text-ink-muted" title={sanitizeText(entry.destination, 80)}>{sanitizeText(entry.destination, 80)}</p>
             </div>
             {!readOnly && (
               <button
