@@ -290,6 +290,12 @@ e2e/            Playwright tests
 scripts/        Screenshot capture for the README
 ```
 
+## FAQ
+
+Common owner questions — who can change your policy, whether the dashboard
+holds your funds, what x402 payments are, and more — are answered in
+[docs/FAQ.md](docs/FAQ.md).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, conventions, and the
