@@ -1,54 +1,88 @@
 import { render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { json, mockBackend } from './test/mockFetch'
-import { policy, summary } from './test/fixtures'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
+import { json, mockBackend } from './test/mockFetch'
+import { policy, summary, tx } from './test/fixtures'
+import { TEST_OWNER, TESTNET_PASSPHRASE } from './test/renderWithProviders'
 
-vi.mock('./lib/freighter', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./lib/freighter')>()),
-  getConnectedWallet: vi.fn(async () => ({
-    address: 'GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ',
-    network: 'TESTNET',
-    networkPassphrase: 'Test SDF Network ; September 2015',
-  })),
-  watchWallet: vi.fn(() => () => {}),
+const crash = vi.hoisted(() => ({ shell: false }))
+vi.mock('./components/layout/WalletNotices', () => ({
+  WalletNotices: () => {
+    if (crash.shell) throw new Error('shell crashed')
+    return null
+  },
 }))
 
-vi.mock('./pages/OverviewPage', () => ({ OverviewPage: () => <h1>Overview stub</h1> }))
-vi.mock('./pages/TransactionsPage', () => ({ TransactionsPage: () => <h1>Transactions stub</h1> }))
-vi.mock('./pages/PolicyPage', () => ({ PolicyPage: () => <h1>Policy stub</h1> }))
-vi.mock('./pages/SettingsPage', () => ({ SettingsPage: () => <h1>Settings stub</h1> }))
-vi.mock('./pages/OnboardingPage', () => ({ OnboardingPage: () => <h1>Onboarding stub</h1> }))
-
-function setupRoutes() {
+let malformed: boolean
+beforeEach(() => {
+  crash.shell = false
+  malformed = false
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.stubGlobal('__BRIDLE_TEST_WALLET__', { address: TEST_OWNER, network: 'TESTNET', networkPassphrase: TESTNET_PASSPHRASE })
   mockBackend({
     '/transactions/summary': () => json(summary()),
+    '/transactions/stats': () => json({ by_destination: [], over_time: [] }),
+    // `items: [null]` is a real way to crash a page: the table reads fields off each row.
+    '/transactions': () => json({ items: malformed ? [null] : [tx()], total: 1, limit: 20, offset: 0 }),
     '/policy': () => json(policy()),
   })
+})
+afterEach(() => window.history.replaceState(null, '', '/'))
+
+async function connect() {
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: 'Connect Freighter' }))
+  return user
 }
 
-afterEach(() => {
-  window.history.replaceState({}, '', '/')
+it('contains a crashed page: the nav works, and retry fetches fresh data', async () => {
+  const user = await connect()
+  await screen.findByRole('heading', { name: "Today's spending" })
+
+  malformed = true
+  await user.click(screen.getByRole('link', { name: 'Transactions' }))
+  expect(await screen.findByRole('heading', { name: "This page couldn't be shown" })).toBeInTheDocument()
+
+  await user.click(screen.getByRole('link', { name: 'Settings' }))
+  expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument()
+  expect(screen.queryByText("This page couldn't be shown")).not.toBeInTheDocument()
+
+  await user.click(screen.getByRole('link', { name: 'Transactions' }))
+  await screen.findByRole('heading', { name: "This page couldn't be shown" })
+  malformed = false
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByText('1–1 of 1')).toBeInTheDocument()
+})
+
+it('catches a crash outside any page and recovers on retry', async () => {
+  crash.shell = true
+  const user = await connect()
+  expect(await screen.findByRole('heading', { name: 'Bridle ran into a problem' })).toBeInTheDocument()
+  expect(screen.getByRole('main')).toBeInTheDocument()
+
+  crash.shell = false
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(await screen.findByRole('button', { name: 'Connect Freighter' })).toBeInTheDocument()
 })
 
 describe('App routing', () => {
   it.each([
-    ['/', 'Overview stub'],
-    ['/transactions', 'Transactions stub'],
-    ['/policy', 'Policy stub'],
-    ['/settings', 'Settings stub'],
-    ['/onboarding', 'Onboarding stub'],
+    ['/', "Today's spending"],
+    ['/transactions', 'Transaction history'],
+    ['/policy', 'Policy'],
+    ['/settings', 'Settings'],
+    ['/onboarding', "Set up your agent's spending policy"],
   ])('lazy-loads %s', async (path, heading) => {
-    window.history.replaceState({}, '', path)
-    setupRoutes()
-    render(<App />)
+    window.history.replaceState(null, '', path)
+    await connect()
     expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
   })
 
   it('redirects an unknown path to the overview', async () => {
-    window.history.replaceState({}, '', '/no-such-page')
-    setupRoutes()
-    render(<App />)
-    expect(await screen.findByRole('heading', { name: 'Overview stub' })).toBeInTheDocument()
+    window.history.replaceState(null, '', '/no-such-page')
+    await connect()
+    expect(await screen.findByRole('heading', { name: "Today's spending" })).toBeInTheDocument()
   })
 })
