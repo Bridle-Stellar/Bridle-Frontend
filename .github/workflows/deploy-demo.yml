@@ -33,7 +33,7 @@ jobs:
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
       # GitHub Pages has no SPA rewrites; serve the app for deep links too.
       - run: cp dist/index.html dist/404.html
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
