@@ -76,16 +76,17 @@ interface AllowlistManagerProps {
   error: string | null
   /** Set by the "Approve this destination" shortcut on a blocked payment. */
   suggestedDestination?: string
+  readOnly?: boolean
 }
 
-export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error, suggestedDestination }: AllowlistManagerProps) {
+export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error, suggestedDestination, readOnly = false }: AllowlistManagerProps) {
   const [destination, setDestination] = useState(suggestedDestination ?? '')
   const labelRef = useRef<HTMLInputElement>(null)
   const suggestionAlreadyListed = suggestedDestination !== undefined && allowlist.some((entry) => entry.destination === suggestedDestination)
 
   // The address is filled in; the label is the one thing the owner has to
   // add, so focus it. Only on arrival from the shortcut, not on later renders.
-  const focusLabelOnArrival = useRef(suggestedDestination !== undefined && !suggestionAlreadyListed)
+  const focusLabelOnArrival = useRef(!readOnly && suggestedDestination !== undefined && !suggestionAlreadyListed)
   useEffect(() => {
     if (focusLabelOnArrival.current) labelRef.current?.focus()
   }, [])
@@ -204,13 +205,15 @@ export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error, su
               <p className="truncate font-medium text-ink">{sanitizeText(entry.category, 64)}</p>
               <p className="truncate font-mono text-xs text-ink-muted" title={sanitizeText(entry.destination, 80)}>{sanitizeText(entry.destination, 80)}</p>
             </div>
-            <button
-              type="button"
-              onClick={() => setConfirmRemove(entry.destination)}
-              className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-blocked hover:bg-blocked-soft"
-            >
-              Remove
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => setConfirmRemove(entry.destination)}
+                className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-blocked hover:bg-blocked-soft"
+              >
+                Remove
+              </button>
+            )}
           </li>
         ))}
       </ul>
@@ -342,27 +345,27 @@ export function AllowlistManager({ allowlist, onAdd, onRemove, saving, error, su
         )}
       </div>
 
-      <ConfirmDialog
-        open={confirmAdd}
-        title="Approve this destination?"
-        description="The agent will be able to send payments here as soon as this is signed and submitted."
-        confirmLabel="Sign & approve"
-        busy={saving}
-        errorMessage={error}
-        onCancel={() => setConfirmAdd(false)}
-        onConfirm={async () => {
-          try {
-            await onAdd(destination.trim(), sanitizeText(category, 64))
-            setConfirmAdd(false)
-            setDestination('')
-            setCategory('')
-          } catch {
-            // Dialog stays open; `error` explains what happened.
-          }
-        }}
-      >
-        <DiffRow label={sanitizeText(category, 64) || 'New destination'} from="Not approved" to={sanitizeText(destination, 80)} />
-      </ConfirmDialog>
+          <ConfirmDialog
+            open={confirmAdd}
+            title="Approve this destination?"
+            description="The agent will be able to send payments here as soon as this is signed and submitted."
+            confirmLabel="Sign & approve"
+            busy={saving}
+            errorMessage={error}
+            onCancel={() => setConfirmAdd(false)}
+            onConfirm={async () => {
+              try {
+                await onAdd(destination.trim(), category.trim())
+                setConfirmAdd(false)
+                setDestination('')
+                setCategory('')
+              } catch {
+                // Dialog stays open; `error` explains what happened.
+              }
+            }}
+          >
+            <DiffRow label={category || 'New destination'} from="Not approved" to={destination} />
+          </ConfirmDialog>
 
       <ConfirmDialog
         open={confirmImport}
