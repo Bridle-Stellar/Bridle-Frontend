@@ -39,6 +39,9 @@ npm audit --audit-level=high
 
 ### Tests
 
+For the test helpers, fixtures and e2e seams in detail, see
+[docs/TESTING.md](docs/TESTING.md).
+
 - **The coverage floor only goes up.** The thresholds in `vite.config.ts`
   (`test.coverage.thresholds`) fail CI if coverage drops. If your PR raises
   coverage, raise the thresholds to just under the new numbers in the same
