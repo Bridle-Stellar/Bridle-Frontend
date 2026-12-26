@@ -1,12 +1,38 @@
 import { useWallet } from '../../context/walletState'
 
-/** Plain-language banners for wallet changes made in Freighter mid-session. */
+/** Plain-language banners for wallet changes made in Freighter mid-session and idle timeout warnings. */
 export function WalletNotices() {
-  const { locked, notice, dismissNotice } = useWallet()
-  if (!locked && !notice) return null
+  const { locked, notice, dismissNotice, idleWarningSeconds, stayConnected, disconnect } = useWallet()
+  if (!locked && !notice && idleWarningSeconds === null) return null
 
   return (
     <div className="mb-4 space-y-2">
+      {idleWarningSeconds !== null && (
+        <div role="alert" className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-warning bg-warning-soft p-4 text-sm">
+          <div>
+            <p className="font-medium text-ink">Session timing out soon</p>
+            <p className="mt-1 text-ink-muted">
+              You'll be disconnected in {idleWarningSeconds}s due to inactivity. This only clears the dashboard session and does not affect Freighter.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={stayConnected}
+              className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-accent-hover"
+            >
+              Stay connected
+            </button>
+            <button
+              type="button"
+              onClick={disconnect}
+              className="rounded-md px-2 py-1.5 text-sm font-medium text-ink-muted hover:bg-paper"
+            >
+              Disconnect
+            </button>
+          </div>
+        </div>
+      )}
       {locked && (
         <div role="status" className="rounded-lg border border-warning bg-warning-soft p-4 text-sm">
           <p className="font-medium text-ink">Freighter is locked</p>

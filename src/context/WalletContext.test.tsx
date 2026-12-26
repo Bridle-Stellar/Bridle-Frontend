@@ -1,7 +1,8 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WalletChange } from '../lib/freighter'
+import { IDLE_TIMEOUT_STORAGE_KEY } from '../lib/idleTimeout'
 import { WalletProvider } from './WalletContext'
 import { useWallet } from './walletState'
 
@@ -22,8 +23,19 @@ function Probe() {
       <p data-testid="locked">{String(w.locked)}</p>
       <p data-testid="notice">{w.notice}</p>
       <p data-testid="error">{w.error}</p>
+      <p data-testid="idle-timeout">{String(w.idleTimeoutMinutes)}</p>
+      <p data-testid="idle-warning">{String(w.idleWarningSeconds)}</p>
       <button type="button" onClick={() => void w.connect()}>
         connect
+      </button>
+      <button type="button" onClick={() => w.stayConnected()}>
+        stay
+      </button>
+      <button type="button" onClick={() => w.setIdleTimeoutMinutes(5)}>
+        set-5
+      </button>
+      <button type="button" onClick={() => w.setIdleTimeoutMinutes(null)}>
+        set-off
       </button>
     </div>
   )
@@ -33,6 +45,7 @@ let emit: (change: WalletChange) => void = () => {}
 
 describe('WalletProvider', () => {
   beforeEach(() => {
+    window.localStorage.removeItem(IDLE_TIMEOUT_STORAGE_KEY)
     mocks.watchWallet.mockReset()
     mocks.connectWallet.mockReset()
     mocks.getConnectedWallet.mockResolvedValue({ address: OWNER, ...TESTNET })
@@ -40,6 +53,10 @@ describe('WalletProvider', () => {
       emit = cb
       return () => {}
     })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('restores an existing session and starts watching Freighter', async () => {
@@ -89,5 +106,99 @@ describe('WalletProvider', () => {
 
     await user.click(screen.getByRole('button', { name: 'connect' }))
     expect(screen.getByTestId('status')).toHaveTextContent('not-installed')
+  })
+
+  it('warns before idle timeout and disconnects UI wallet state without affecting Freighter', async () => {
+    vi.useFakeTimers()
+    window.localStorage.setItem(IDLE_TIMEOUT_STORAGE_KEY, '5')
+
+    render(<WalletProvider><Probe /></WalletProvider>)
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.getByTestId('status')).toHaveTextContent('connected')
+    expect(screen.getByTestId('idle-warning')).toHaveTextContent('null')
+
+    // Advance to 4 minutes (1 minute before 5-minute timeout) -> warning starts at 60s
+    await act(async () => {
+      vi.advanceTimersByTime(4 * 60_000)
+    })
+    expect(screen.getByTestId('status')).toHaveTextContent('connected')
+    expect(screen.getByTestId('idle-warning')).toHaveTextContent('60')
+
+    // Advance 10 seconds -> countdown updates to 50s
+    await act(async () => {
+      vi.advanceTimersByTime(10_000)
+    })
+    expect(screen.getByTestId('idle-warning')).toHaveTextContent('50')
+
+    // Advance remaining 50 seconds -> UI disconnects and clears wallet state
+    await act(async () => {
+      vi.advanceTimersByTime(50_000)
+    })
+    expect(screen.getByTestId('status')).toHaveTextContent('disconnected')
+    expect(screen.getByTestId('address')).toHaveTextContent('')
+    expect(screen.getByTestId('idle-warning')).toHaveTextContent('null')
+    // Freighter itself is never called to disconnect/revoke
+    expect(mocks.connectWallet).not.toHaveBeenCalled()
+  })
+
+  it('resets the idle timer on user activity and stayConnected', async () => {
+    vi.useFakeTimers()
+    window.localStorage.setItem(IDLE_TIMEOUT_STORAGE_KEY, '5')
+
+    render(<WalletProvider><Probe /></WalletProvider>)
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.getByTestId('status')).toHaveTextContent('connected')
+
+    // Activity at 3 minutes resets the 5-minute timer
+    await act(async () => {
+      vi.advanceTimersByTime(3 * 60_000)
+      fireEvent.keyDown(window, { key: 'a' })
+    })
+    // Advancing another 3 minutes (6 total, 3 since activity) should NOT warn yet
+    await act(async () => {
+      vi.advanceTimersByTime(3 * 60_000)
+    })
+    expect(screen.getByTestId('idle-warning')).toHaveTextContent('null')
+
+    // Advance 1 more minute -> warning appears
+    await act(async () => {
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(screen.getByTestId('idle-warning')).toHaveTextContent('60')
+
+    // Clicking stayConnected clears the warning and resets the timer
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'stay' }))
+    })
+    expect(screen.getByTestId('idle-warning')).toHaveTextContent('null')
+    await act(async () => {
+      vi.advanceTimersByTime(3 * 60_000)
+    })
+    expect(screen.getByTestId('status')).toHaveTextContent('connected')
+    expect(screen.getByTestId('idle-warning')).toHaveTextContent('null')
+  })
+
+  it('disables idle timeout when set to off', async () => {
+    vi.useFakeTimers()
+    render(<WalletProvider><Probe /></WalletProvider>)
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.getByTestId('status')).toHaveTextContent('connected')
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'set-off' }))
+    })
+    expect(screen.getByTestId('idle-timeout')).toHaveTextContent('null')
+
+    await act(async () => {
+      vi.advanceTimersByTime(60 * 60_000)
+    })
+    expect(screen.getByTestId('status')).toHaveTextContent('connected')
+    expect(screen.getByTestId('idle-warning')).toHaveTextContent('null')
   })
 })

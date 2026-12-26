@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { buildAddAgentTx, buildRemoveAgentTx } from '../api/policy'
 import { Card } from '../components/common/Card'
 import { ErrorState } from '../components/common/ErrorState'
@@ -7,6 +8,7 @@ import { PollingSettingsCard } from '../components/settings/PollingSettingsCard'
 import { AgentManager } from '../components/policy/AgentManager'
 import { PolicyUnavailableNotice } from '../components/policy/PolicyUnavailableNotice'
 import { useWallet } from '../context/walletState'
+import { IDLE_TIMEOUT_OPTIONS } from '../lib/idleTimeout'
 import { EXPECTED_NETWORK_NAME, isExpectedNetwork, networkName } from '../lib/network'
 import { usePolicyState } from '../hooks/usePolicy'
 import { useSignAndSubmitPolicyTx } from '../hooks/usePolicyMutation'
@@ -16,6 +18,13 @@ export function SettingsPage() {
   const policy = usePolicyState()
   const { address, isViewer, networkPassphrase, disconnect } = useWallet()
   const mutation = useSignAndSubmitPolicyTx()
+  const idleSelectId = useId()
+
+  const idleOptions: number[] = [...IDLE_TIMEOUT_OPTIONS]
+  if (idleTimeoutMinutes !== null && !idleOptions.includes(idleTimeoutMinutes)) {
+    idleOptions.push(idleTimeoutMinutes)
+    idleOptions.sort((a, b) => a - b)
+  }
 
   const errorMessage = mutation.isError ? describeError(mutation.error) : null
 
