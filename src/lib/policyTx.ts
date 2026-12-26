@@ -3,6 +3,7 @@ import { DEMO_MODE } from '../demo/demoMode'
 import { AccountChangedError, readLiveWallet, signXdr, WalletLockedError } from './freighter'
 import { assertSigningNetwork, isExpectedNetwork, NetworkMismatchError } from './network'
 import { submitSignedXdr } from './submitTx'
+import { type ExpectedTxIntent, verifyTransactionXdr } from './verifyTxXdr'
 
 /**
  * Core "build -> sign with Freighter -> submit" step shared by every policy
@@ -18,6 +19,7 @@ import { submitSignedXdr } from './submitTx'
 export async function signAndSubmitPolicyTx(
   build: () => Promise<UnsignedTransactionEnvelope>,
   wallet: { address: string; networkPassphrase: string },
+  expectedIntent?: Omit<ExpectedTxIntent, 'sourceAccount'>,
 ): Promise<{ hash: string }> {
   if (!isExpectedNetwork(wallet.networkPassphrase)) throw new NetworkMismatchError(wallet.networkPassphrase)
 
@@ -33,6 +35,7 @@ export async function signAndSubmitPolicyTx(
     if (live.address !== wallet.address) throw new AccountChangedError(wallet.address, live.address)
   }
   assertSigningNetwork({ walletPassphrase: live?.networkPassphrase ?? wallet.networkPassphrase, envelopePassphrase: envelope.network_passphrase })
+  verifyTransactionXdr(envelope.xdr, { sourceAccount: wallet.address, ...expectedIntent })
 
   const signedXdr = await signXdr(envelope.xdr, { networkPassphrase: envelope.network_passphrase, address: wallet.address })
   return submitSignedXdr(signedXdr, envelope.network_passphrase)
