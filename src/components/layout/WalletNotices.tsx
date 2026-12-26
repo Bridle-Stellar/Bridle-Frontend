@@ -1,4 +1,5 @@
 import { useWallet } from '../../context/walletState'
+import { focusRegion } from '../../lib/focus'
 
 /** Plain-language banners for wallet changes made in Freighter mid-session. */
 export function WalletNotices() {
@@ -18,7 +19,14 @@ export function WalletNotices() {
       {notice && (
         <div role="status" className="flex items-start justify-between gap-3 rounded-lg border border-accent bg-accent-soft p-4 text-sm">
           <p className="text-ink">{notice}</p>
-          <button type="button" onClick={dismissNotice} className="shrink-0 rounded-md px-2 py-1 text-sm font-medium text-accent hover:bg-paper">
+          <button
+            type="button"
+            onClick={() => {
+              focusRegion()
+              dismissNotice()
+            }}
+            className="shrink-0 rounded-md px-2 py-1 text-sm font-medium text-accent hover:bg-paper"
+          >
             Dismiss
           </button>
         </div>

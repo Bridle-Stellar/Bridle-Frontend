@@ -1,6 +1,7 @@
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react'
 import { useEffect, useId, useRef } from 'react'
 import { useOptionalWallet } from '../../context/walletState'
+import { focusRegion } from '../../lib/focus'
 import { EXPECTED_NETWORK_NAME, isExpectedNetwork, networkMismatchMessage } from '../../lib/network'
 
 interface ConfirmDialogProps {
@@ -34,7 +35,9 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  * - on open, focus moves to Cancel, the safe choice, so Enter never signs by accident
  * - Tab / Shift+Tab cycle inside the dialog only
  * - Escape cancels, unless a signature is in flight
- * - on close, focus returns to the element that opened it
+ * - while a signature is in flight both buttons are disabled, so the dialog itself holds focus
+ * - on close, focus returns to the element that opened it, or to the card around it
+ *   if that element was removed or disabled by the change
  */
 export function ConfirmDialog(props: ConfirmDialogProps) {
   if (!props.open) return null
@@ -71,13 +74,22 @@ function DialogPanel({
   const cancelRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const active = document.activeElement
+    const opener = active instanceof HTMLElement && active !== document.body ? active : null
+    const card = opener?.closest('section')
     cancelRef.current?.focus()
     return () => {
-      // Return focus to whatever opened the dialog, if it's still on the page.
-      if (opener && opener.isConnected) opener.focus()
+      // Return focus to whatever opened the dialog, if it can still take it.
+      // Removing or saving something often removes or disables that button.
+      if (opener?.isConnected && !opener.matches(':disabled')) opener.focus()
+      else focusRegion(card)
     }
   }, [])
+
+  useEffect(() => {
+    if (busy) panelRef.current?.focus()
+    else if (document.activeElement === panelRef.current) cancelRef.current?.focus()
+  }, [busy])
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     if (event.key === 'Escape') {
@@ -107,6 +119,7 @@ function DialogPanel({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onKeyDown={handleKeyDown}>
       <div
         ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
