@@ -3,6 +3,7 @@ import { Card } from '../components/common/Card'
 import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
 import { AlertSettingsCard } from '../components/settings/AlertSettingsCard'
+import { LanguageSettingsCard } from '../components/settings/LanguageSettingsCard'
 import { PollingSettingsCard } from '../components/settings/PollingSettingsCard'
 import { AgentManager } from '../components/policy/AgentManager'
 import { PolicyUnavailableNotice } from '../components/policy/PolicyUnavailableNotice'
@@ -61,6 +62,8 @@ export function SettingsPage() {
 
       <AlertSettingsCard />
       <PollingSettingsCard />
+
+      <LanguageSettingsCard />
 
       {policy.isLoading ? (
         <LoadingState label="Loading agents…" />
