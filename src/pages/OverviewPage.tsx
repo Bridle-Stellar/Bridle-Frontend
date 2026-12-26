@@ -5,7 +5,7 @@ import { LastRejectionCard } from '../components/overview/LastRejectionCard'
 import { RecentActivityList } from '../components/overview/RecentActivityList'
 import { SpendProgressCard } from '../components/overview/SpendProgressCard'
 import { ErrorState } from '../components/common/ErrorState'
-import { LoadingState } from '../components/common/LoadingState'
+import { CardSkeleton, ListSkeleton } from '../components/common/Skeleton'
 import { useOptionalWallet } from '../context/walletState'
 import { useAgentSpendToday } from '../hooks/useAgentSpendToday'
 import { useLastRejection } from '../hooks/useLastRejection'
@@ -15,6 +15,9 @@ import { useRecentTransactions } from '../hooks/useTransactions'
 import { spendByAgent } from '../lib/agentSpend'
 import { describeError } from '../lib/userMessage'
 
+// Matches SpendProgressCard: headline amount, progress bar, remaining line.
+const SPENDING_LINES = ['h-8 w-1/2', 'h-2 w-full', 'h-5 w-1/3']
+
 export function OverviewPage() {
   const wallet = useOptionalWallet()
   const summary = useSpendSummary()
@@ -23,7 +26,17 @@ export function OverviewPage() {
   const policy = usePolicyState()
   const agentSpend = useAgentSpendToday()
 
-  if (summary.isLoading) return <LoadingState label="Loading overview…" />
+  if (summary.isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="grid gap-4 md:grid-cols-2">
+          <CardSkeleton title="Today's spending" label="Loading overview…" lines={SPENDING_LINES} />
+          <CardSkeleton title="Most recent blocked payment" />
+        </div>
+        <ListSkeleton title="Recent activity" rows={5} />
+      </div>
+    )
+  }
   if (summary.isError || !summary.data) {
     return <ErrorState message={describeError(summary.error)} onRetry={() => summary.refetch()} />
   }
@@ -50,12 +63,16 @@ export function OverviewPage() {
 
       <div className="grid gap-4 md:grid-cols-2">
         <SpendProgressCard summary={summary.data} />
-        {lastRejection.isLoading ? <LoadingState label="Checking for blocked payments…" /> : <LastRejectionCard transaction={lastRejection.data} />}
+        {lastRejection.isLoading ? (
+          <CardSkeleton title="Most recent blocked payment" label="Checking for blocked payments…" />
+        ) : (
+          <LastRejectionCard transaction={lastRejection.data} />
+        )}
       </div>
 
       {policy.data?.available &&
         (agentSpend.isLoading ? (
-          <LoadingState label="Adding up spend by agent…" />
+          <ListSkeleton title="Spent today, by agent" label="Adding up spend by agent…" rows={2} />
         ) : agentSpend.isError ? (
           <ErrorState message={describeError(agentSpend.error)} onRetry={() => agentSpend.refetch()} />
         ) : (
@@ -70,7 +87,7 @@ export function OverviewPage() {
         ))}
 
       {recent.isLoading ? (
-        <LoadingState label="Loading recent activity…" />
+        <ListSkeleton title="Recent activity" label="Loading recent activity…" rows={5} />
       ) : recent.isError ? (
         <ErrorState message="Couldn't load recent activity." onRetry={() => recent.refetch()} />
       ) : (

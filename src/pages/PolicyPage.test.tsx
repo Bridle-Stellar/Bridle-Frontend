@@ -10,6 +10,8 @@ describe('PolicyPage', () => {
     mockBackend({ '/policy': () => json(policy()) })
     renderWithProviders(<PolicyPage />)
     expect(screen.getByText('Loading policy…')).toBeInTheDocument()
+    // The placeholder must not offer a kill-switch action before the state is known.
+    expect(screen.queryByRole('button', { name: 'Stop all spending' })).not.toBeInTheDocument()
     expect(await screen.findByRole('textbox', { name: 'Daily cap' })).toHaveValue('100')
     expect(screen.getByRole('textbox', { name: 'Per-call max' })).toHaveValue('25')
     expect(screen.getByText('api')).toBeInTheDocument()

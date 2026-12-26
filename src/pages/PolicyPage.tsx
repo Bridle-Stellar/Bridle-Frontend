@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { buildAddAllowlistEntryTx, buildKillSwitchTx, buildRemoveAllowlistEntryTx, buildSetDailyCapTx, buildSetPerCallMaxTx } from '../api/policy'
 import { ErrorState } from '../components/common/ErrorState'
-import { LoadingState } from '../components/common/LoadingState'
+import { CardSkeleton } from '../components/common/Skeleton'
 import { AllowlistManager } from '../components/policy/AllowlistManager'
 import { AmountLimitCard } from '../components/policy/AmountLimitCard'
 import { KillSwitchToggle } from '../components/policy/KillSwitchToggle'
@@ -26,7 +26,17 @@ export function PolicyPage() {
     if (searchParams.has('fix')) setSearchParams({}, { replace: true })
   }, [searchParams, setSearchParams])
 
-  if (policy.isLoading) return <LoadingState label="Loading policy…" />
+  if (policy.isLoading) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-lg font-semibold text-ink">Policy</h1>
+        <CardSkeleton title="Daily cap" label="Loading policy…" />
+        <CardSkeleton title="Per-call max" />
+        <CardSkeleton title="Allowed destinations" />
+        <CardSkeleton title="Emergency stop" />
+      </div>
+    )
+  }
   if (policy.isError) return <ErrorState message={describeError(policy.error)} onRetry={() => policy.refetch()} />
   if (!policy.data) return null
   if (!policy.data.available) return <PolicyUnavailableNotice />
