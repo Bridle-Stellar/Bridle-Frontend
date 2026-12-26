@@ -1,9 +1,20 @@
-const dateTimeFormatter = new Intl.DateTimeFormat(undefined, {
+/**
+ * Locale-aware date, time, and decimal number formatting backed by the `Intl` API.
+ *
+ * - Dates and times use `Intl.DateTimeFormat` and `Intl.RelativeTimeFormat`,
+ *   defaulting to the browser/runtime locale when `locale` is omitted.
+ * - Numeric grouping (`formatDecimal`) normalises values with `decimal.js` and
+ *   passes exact decimal strings directly to `Intl.NumberFormat.prototype.format`
+ *   so amounts are never converted to IEEE-754 floats.
+ */
+import Decimal from 'decimal.js'
+
+const defaultDateTimeFormatter = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
   timeStyle: 'short',
 })
 
-const timeFormatter = new Intl.DateTimeFormat(undefined, {
+const defaultTimeFormatter = new Intl.DateTimeFormat(undefined, {
   timeStyle: 'short',
 })
 
@@ -57,8 +68,27 @@ export function formatRelativeTime(iso: string, now: number | Date = Date.now())
   return relativeTimeFormatter.format(Math.round(diffDays / 365), 'year')
 }
 
-export function formatTimeOnly(iso: string): string {
-  return timeFormatter.format(new Date(iso))
+/** Format only the time portion of an ISO-8601 timestamp in the given (or runtime) locale. */
+export function formatTimeOnly(iso: string, locale?: Intl.LocalesArgument): string {
+  const formatter = locale === undefined ? defaultTimeFormatter : new Intl.DateTimeFormat(locale, { timeStyle: 'short' })
+  return formatter.format(new Date(iso))
+}
+
+/**
+ * Format an exact decimal value with locale-aware grouping and decimal separator.
+ *
+ * Uses `decimal.js` to produce an exact base-10 string and passes that string
+ * directly to `Intl.NumberFormat` so values are never converted to JS floats.
+ */
+export function formatDecimal(value: string | Decimal, locale?: Intl.LocalesArgument): string {
+  const normalized = new Decimal(value).toFixed()
+  const fracPart = normalized.split('.')[1] ?? ''
+  const fracDigits = Math.min(fracPart.length, 100)
+  return new Intl.NumberFormat(locale, {
+    useGrouping: true,
+    minimumFractionDigits: fracDigits,
+    maximumFractionDigits: fracDigits,
+  }).format(normalized as `${number}`)
 }
 
 export function shortenAddress(address: string, lead = 5, trail = 5): string {
