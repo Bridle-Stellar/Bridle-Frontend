@@ -6,6 +6,7 @@ import { RecentActivityList } from '../components/overview/RecentActivityList'
 import { SpendProgressCard } from '../components/overview/SpendProgressCard'
 import { ErrorState } from '../components/common/ErrorState'
 import { CardSkeleton, ListSkeleton } from '../components/common/Skeleton'
+import { useOptionalWallet } from '../context/walletState'
 import { useAgentSpendToday } from '../hooks/useAgentSpendToday'
 import { useLastRejection } from '../hooks/useLastRejection'
 import { usePolicyState } from '../hooks/usePolicy'
@@ -18,6 +19,7 @@ import { describeError } from '../lib/userMessage'
 const SPENDING_LINES = ['h-8 w-1/2', 'h-2 w-full', 'h-5 w-1/3']
 
 export function OverviewPage() {
+  const wallet = useOptionalWallet()
   const summary = useSpendSummary()
   const recent = useRecentTransactions()
   const lastRejection = useLastRejection()
@@ -39,7 +41,7 @@ export function OverviewPage() {
     return <ErrorState message={describeError(summary.error)} onRetry={() => summary.refetch()} />
   }
 
-  const looksUnconfigured = policy.data?.available && policy.data.data.daily_cap === '0' && policy.data.data.allowlist.length === 0
+  const looksUnconfigured = !wallet?.isViewer && policy.data?.available && policy.data.data.daily_cap === '0' && policy.data.data.allowlist.length === 0
 
   return (
     <div className="space-y-4">
