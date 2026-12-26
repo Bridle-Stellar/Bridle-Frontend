@@ -15,16 +15,24 @@ export const en = {
 
   'killSwitch.on': 'Emergency stop is ON — no payments can go through',
   'killSwitch.howToResume': "Turn it back off from the Policy page when you're ready to resume spending.",
+  'killSwitch.viewerHowToResume': 'The policy owner must connect a wallet to resume spending.',
 
   'spending.title': "Today's spending",
   'spending.ofDailyCap': 'of {amount} daily cap',
   'spending.remaining': '{amount} remaining today',
+  'spending.resetsAt': 'Resets at {utc} ({local} local) — in {countdown}',
+  'spending.lessThanMinute': 'less than a minute',
+  'spending.oneHour': '{count} hour',
+  'spending.manyHours': '{count} hours',
+  'spending.oneMinute': '{count} minute',
+  'spending.manyMinutes': '{count} minutes',
   'spending.progressLabel': 'Share of daily cap spent',
   'spending.progressValue': '{percent}% of the daily cap spent',
 
   'lastRejection.title': 'Most recent blocked payment',
   'lastRejection.none': 'No blocked payments — everything the agent has tried has gone through.',
   'lastRejection.detail': '{amount} to {destination} · {time}',
+  'lastRejection.learnMore': 'Learn more',
 
   'activity.title': 'Recent activity',
   'activity.viewAll': 'View all',

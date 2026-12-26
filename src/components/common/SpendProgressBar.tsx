@@ -21,7 +21,7 @@ export function SpendProgressBar({ fraction, label }: { fraction: number; label?
       aria-valuemax={100}
       aria-valuetext={t('spending.progressValue', { percent: pct })}
     >
-      <div className={`h-full rounded-full ${colorClass} transition-[width] duration-500 ease-out motion-reduce:transition-none`} style={{ width: `${pct}%` }} />
+      <div className={`h-full rounded-full ${colorClass} transition-[width] duration-500 ease-out motion-reduce:transition-[width] motion-reduce:duration-0`} style={{ width: `${pct}%` }} />
     </div>
   )
 }
