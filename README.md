@@ -51,7 +51,7 @@ Bridle is three repos:
   allowlist or the emergency stop has a shortcut ("Raise per-call max →")
   that opens the Policy screen with the change filled in. It still shows
   old → new and waits for the owner to sign; a shortcut never signs.
-  **Export CSV** downloads every transaction matching the current filters
+  **Export CSV** and **Export JSON** download every transaction matching the current filters
   (up to 5,000 rows; it says so if there are more): UTC timestamps, status,
   the amount as an exact decimal plus the raw on-chain integer, and the
   rejection reason. The file is built in the browser.

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
-import { ExportCsvButton } from '../components/transactions/ExportCsvButton'
+import { ExportCsvButton, ExportJsonButton } from '../components/transactions/ExportCsvButton'
 import { SpendOverTimeChart } from '../components/transactions/SpendOverTimeChart'
 import { TransactionFilters, type FilterState } from '../components/transactions/TransactionFilters'
 import { TransactionTable } from '../components/transactions/TransactionTable'
@@ -30,7 +30,10 @@ export function TransactionsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="text-lg font-semibold text-ink">Transaction history</h1>
-        <ExportCsvButton filters={filters} />
+        <div className="flex flex-wrap items-start justify-end gap-2">
+          <ExportCsvButton filters={filters} />
+          <ExportJsonButton filters={filters} />
+        </div>
       </div>
 
       {stats.isLoading ? (
