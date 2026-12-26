@@ -1,9 +1,11 @@
 import { createContext, useContext } from 'react'
 
-export type WalletStatus = 'checking' | 'disconnected' | 'connecting' | 'connected' | 'not-installed'
+export type WalletStatus = 'checking' | 'disconnected' | 'connecting' | 'connected' | 'viewer' | 'not-installed'
 
 export interface WalletContextValue {
   status: WalletStatus
+  /** True when browsing in read-only share/viewer mode without a wallet. */
+  isViewer: boolean
   address: string | null
   network: string | null
   networkPassphrase: string | null
@@ -22,6 +24,7 @@ export interface WalletContextValue {
   /** Reset the idle timer and dismiss any active idle timeout warning. */
   stayConnected: () => void
   connect: () => Promise<void>
+  enterViewerMode: () => void
   disconnect: () => void
 }
 

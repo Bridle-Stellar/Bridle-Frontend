@@ -6,10 +6,14 @@ import { IDLE_WARNING_MS, readIdleTimeoutMinutes, writeIdleTimeoutMinutes } from
 import { describeError } from '../lib/userMessage'
 import { WalletContext, type WalletContextValue, type WalletStatus } from './walletState'
 
-const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'mousemove', 'scroll', 'touchstart'] as const
+function isViewerUrl(): boolean {
+  if (typeof window === 'undefined') return false
+  const params = new URLSearchParams(window.location.search)
+  return params.get('view') === 'readonly' || params.get('mode') === 'viewer'
+}
 
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<WalletStatus>('checking')
+  const [status, setStatus] = useState<WalletStatus>(() => (isViewerUrl() ? 'viewer' : 'checking'))
   const [address, setAddress] = useState<string | null>(null)
   const [network, setNetwork] = useState<string | null>(null)
   const [networkPassphrase, setNetworkPassphrase] = useState<string | null>(null)
@@ -26,6 +30,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [address])
 
   useEffect(() => {
+    // In read-only viewer mode, never probe or request access to Freighter.
+    if (isViewerUrl()) return
     let cancelled = false
     getConnectedWallet()
       .then((wallet) => {
@@ -90,6 +96,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         setError(describeError(err))
       }
     }
+  }, [])
+
+  const enterViewerMode = useCallback(() => {
+    setAddress(null)
+    setNetwork(null)
+    setNetworkPassphrase(null)
+    setError(null)
+    setLocked(false)
+    setNotice(null)
+    setStatus('viewer')
   }, [])
 
   const disconnect = useCallback(() => {
@@ -185,9 +201,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const dismissNotice = useCallback(() => setNotice(null), [])
 
+  const isViewer = status === 'viewer'
+
   const value = useMemo<WalletContextValue>(
     () => ({
       status,
+      isViewer,
       address,
       network,
       networkPassphrase,
@@ -195,29 +214,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       locked,
       notice,
       dismissNotice,
-      idleTimeoutMinutes,
-      setIdleTimeoutMinutes,
-      idleWarningSeconds,
-      stayConnected,
       connect,
+      enterViewerMode,
       disconnect,
     }),
-    [
-      status,
-      address,
-      network,
-      networkPassphrase,
-      error,
-      locked,
-      notice,
-      dismissNotice,
-      idleTimeoutMinutes,
-      setIdleTimeoutMinutes,
-      idleWarningSeconds,
-      stayConnected,
-      connect,
-      disconnect,
-    ],
+    [status, isViewer, address, network, networkPassphrase, error, locked, notice, dismissNotice, connect, enterViewerMode, disconnect],
   )
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>
