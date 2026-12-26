@@ -83,7 +83,7 @@ Requires Node.js 22.12 or newer.
 ```bash
 npm install
 cp .env.example .env
-# edit .env — see below
+# edit .env — see below and docs/environment-variables.md
 npm run dev
 ```
 
