@@ -7,6 +7,7 @@ import { ErrorBoundary } from '../common/ErrorBoundary'
 import { AlertBanners } from './AlertBanners'
 import { BackendStatusChip } from './BackendStatusChip'
 import { NetworkChip } from './NetworkChip'
+import { ThemeToggle } from './ThemeToggle'
 import { WalletNotices } from './WalletNotices'
 
 const NAV_ITEMS = [
