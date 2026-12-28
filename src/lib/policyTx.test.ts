@@ -1,5 +1,5 @@
-import { Networks } from '@stellar/stellar-sdk'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Networks, StrKey } from '@stellar/stellar-sdk'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   buildAddAgentTx,
   buildAddAllowlistEntryTx,
@@ -10,10 +10,13 @@ import {
   buildSetPerCallMaxTx,
 } from '../api/policy'
 import type { UnsignedTransactionEnvelope } from '../api/types'
+import { buildUnsignedXdr } from '../test/fixtureXdr'
 import { AGENT, DEST_A } from '../test/fixtures'
 import { json, mockBackend } from '../test/mockFetch'
+import { shortenAddress } from './format'
 import { NetworkMismatchError } from './network'
 import { signAndSubmitPolicyTx } from './policyTx'
+import { ContractIdMismatchError, ContractNotConfiguredError } from './verifyTxXdr'
 
 const freighter = vi.hoisted(() => ({ readLiveWallet: vi.fn(), signXdr: vi.fn() }))
 vi.mock('./freighter', async (importOriginal) => ({ ...(await importOriginal<typeof import('./freighter')>()), ...freighter }))
@@ -22,15 +25,34 @@ vi.mock('./submitTx', () => submit)
 
 const OWNER = 'GA7QYNF7SOWQ3GLR2BGMZEHXAVIRZA4KVWLTJJFC7MGXUA74P7UJVSGZ'
 const wallet = { address: OWNER, networkPassphrase: Networks.TESTNET }
-const envelope = (network_passphrase: string = Networks.TESTNET) => ({ xdr: 'UNSIGNED', network_passphrase, description: 'set_daily_cap' })
 
-// The backend owns transaction construction; this sentinel envelope verifies
-// the frontend sends the returned XDR unchanged through signing and submission.
+// The contract ID this dashboard is configured for, and a different one that
+// stands in for "the backend handed back a transaction for someone else's
+// contract".
+const CONTRACT = StrKey.encodeContract(new Uint8Array(32).fill(7))
+const OTHER_CONTRACT = StrKey.encodeContract(new Uint8Array(32).fill(9))
+
+/** A real unsigned policy envelope, so the contract check has something to parse. */
+const unsignedXdr = (contract: string = CONTRACT) => buildUnsignedXdr({ sourceAccount: OWNER, contract })
+
+const envelope = (network_passphrase: string = Networks.TESTNET) => ({ xdr: unsignedXdr(), network_passphrase, description: 'set_daily_cap' })
+
+// The backend owns transaction construction; this envelope verifies the
+// frontend sends the returned XDR unchanged through signing and submission.
 const policyEnvelope: UnsignedTransactionEnvelope = {
-  xdr: 'UNSIGNED',
+  xdr: unsignedXdr(),
   network_passphrase: Networks.TESTNET,
   description: 'policy_update',
 }
+
+// Every signing test runs as a dashboard that knows its contract ID; the
+// unconfigured case stubs it empty on purpose.
+beforeEach(() => {
+  vi.stubEnv('VITE_BRIDLE_CONTRACT_ID', CONTRACT)
+})
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 describe('signAndSubmitPolicyTx', () => {
   beforeEach(() => {
@@ -40,10 +62,34 @@ describe('signAndSubmitPolicyTx', () => {
   })
 
   it('builds, has the owner sign in Freighter, then submits', async () => {
-    const build = vi.fn().mockResolvedValue(envelope())
+    const built = envelope()
+    const build = vi.fn().mockResolvedValue(built)
     await expect(signAndSubmitPolicyTx(build, wallet)).resolves.toEqual({ hash: 'abc' })
-    expect(freighter.signXdr).toHaveBeenCalledWith('UNSIGNED', { networkPassphrase: Networks.TESTNET, address: OWNER })
+    expect(freighter.signXdr).toHaveBeenCalledWith(built.xdr, { networkPassphrase: Networks.TESTNET, address: OWNER })
     expect(submit.submitSignedXdr).toHaveBeenCalledWith('SIGNED', Networks.TESTNET)
+  })
+
+  it('refuses to sign a transaction aimed at a different contract (#114)', async () => {
+    const build = vi.fn().mockResolvedValue({ ...envelope(), xdr: unsignedXdr(OTHER_CONTRACT) })
+    const err = await signAndSubmitPolicyTx(build, wallet).catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(ContractIdMismatchError)
+    expect((err as Error).message).toContain(shortenAddress(OTHER_CONTRACT))
+    expect((err as Error).message).toContain(shortenAddress(CONTRACT))
+    expect((err as Error).message).toContain('Nothing was signed and nothing changed')
+    expect(freighter.signXdr).not.toHaveBeenCalled()
+    expect(submit.submitSignedXdr).not.toHaveBeenCalled()
+  })
+
+  it('refuses to sign when no contract ID is configured, instead of signing unchecked', async () => {
+    vi.stubEnv('VITE_BRIDLE_CONTRACT_ID', '')
+    const build = vi.fn().mockResolvedValue(envelope())
+    const err = await signAndSubmitPolicyTx(build, wallet).catch((e: unknown) => e)
+
+    expect(err).toBeInstanceOf(ContractNotConfiguredError)
+    expect((err as Error).message).toContain('VITE_BRIDLE_CONTRACT_ID')
+    expect(freighter.signXdr).not.toHaveBeenCalled()
+    expect(submit.submitSignedXdr).not.toHaveBeenCalled()
   })
 
   it.each([
