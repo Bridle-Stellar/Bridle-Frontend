@@ -18,6 +18,7 @@ export function tx(overrides: Partial<TransactionOut> = {}): TransactionOut {
     contract_tx_hash: null,
     source: 'relay',
     created_at: '2026-12-01T10:00:00.000Z',
+    resource_url: null,
     ...overrides,
   }
 }

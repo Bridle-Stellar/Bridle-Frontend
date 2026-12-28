@@ -6,6 +6,8 @@ import type {
   AddAllowlistEntryRequest,
   KillSwitchRequest,
   PolicyState,
+  PolicyPreviewRequest,
+  PolicyPreviewResponse,
   RemoveAgentRequest,
   RemoveAllowlistEntryRequest,
   SetDailyCapRequest,
@@ -72,6 +74,10 @@ export async function getPolicyState({ fresh = false }: { fresh?: boolean } = {}
     }
     throw err
   }
+}
+
+export function previewPolicySpend(payload: PolicyPreviewRequest): Promise<PolicyPreviewResponse> {
+  return apiPost<PolicyPreviewResponse>('/policy/preview', payload)
 }
 
 export function buildSetDailyCapTx(payload: SetDailyCapRequest): Promise<UnsignedTransactionEnvelope> {

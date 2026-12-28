@@ -3,7 +3,8 @@ import { defineConfig, devices } from '@playwright/test'
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
-  reporter: 'list',
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     trace: 'on-first-retry',
   },
@@ -28,13 +29,24 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /demo.*\.spec\.ts$/,
+      testIgnore: /(?:demo|mobile).*\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:5173' },
     },
     {
       name: 'demo',
       testMatch: /demo.*\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:5174' },
+    },
+    {
+      name: 'mobile-375',
+      testMatch: /mobile.*\.spec\.ts$/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: 'http://localhost:5174',
+        viewport: { width: 375, height: 812 },
+        isMobile: true,
+        hasTouch: true,
+      },
     },
   ],
 })

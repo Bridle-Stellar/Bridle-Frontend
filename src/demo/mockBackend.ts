@@ -15,6 +15,8 @@ import type {
   AllowlistEntry,
   DestinationSpend,
   PaymentStatus,
+  PolicyPreviewRequest,
+  PolicyPreviewResponse,
   PolicyState,
   RejectionReason,
   SpendSummary,
@@ -127,6 +129,7 @@ function seedTransactions(now: Date): TransactionOut[] {
       contract_tx_hash: seed.reason ? null : `demoauth${String(i + 1).padStart(4, '0')}`,
       source: 'relay' as const,
       created_at: new Date(dayStart + Math.floor(span * seed.at)).toISOString(),
+      resource_url: null,
     }
   }).sort((a, b) => b.created_at.localeCompare(a.created_at))
 }
@@ -283,8 +286,30 @@ function applyPolicyWrite(s: DemoState, path: string, body: Record<string, unkno
     case '/policy/kill-switch':
       p.kill_switch_active = Boolean(body.active)
       return envelope('set_kill_switch')
+    case '/policy/ownership/transfer':
+      return envelope('transfer_ownership')
+    case '/policy/ownership/accept':
+      return envelope('accept_ownership')
     default:
       throw new ApiError(400, `Demo mode doesn't support ${path}.`)
+  }
+}
+
+function previewPolicySpend(s: DemoState, request: PolicyPreviewRequest, now: Date): PolicyPreviewResponse {
+  if (!/^[1-9]\d*$/.test(request.amount)) throw new ApiError(422, 'Preview amount must be a positive smallest-unit integer.')
+
+  const spend = spendToday(s, now)
+  let reason: RejectionReason | null = null
+  if (!s.policy.agents.includes(request.agent)) reason = 'chain_authorization_denied'
+  else if (s.policy.kill_switch_active) reason = 'kill_switch_active'
+  else if (!s.policy.allowlist.some((entry) => entry.destination === request.destination)) reason = 'destination_not_allowlisted'
+  else if (new Decimal(request.amount).greaterThan(s.policy.per_call_max)) reason = 'per_call_max_exceeded'
+  else if (spend.spent.plus(request.amount).greaterThan(spend.cap)) reason = 'daily_cap_exceeded'
+
+  return {
+    outcome: reason ? 'blocked' : 'allowed',
+    reason,
+    message: reason ? REJECTION_DETAIL[reason] : null,
   }
 }
 
@@ -299,6 +324,12 @@ export async function demoRequest<T>(path: string, init?: RequestInit): Promise<
   const url = new URL(path, 'http://demo.invalid')
   const method = (init?.method ?? 'GET').toUpperCase()
   const route = url.pathname
+
+  if (method === 'POST' && route === '/policy/preview') {
+    const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as PolicyPreviewRequest) : null
+    if (!body) throw new ApiError(422, 'Preview request body is required.')
+    return previewPolicySpend(s, body, now) as T
+  }
 
   if (method === 'POST' && route.startsWith('/policy/')) {
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {}
