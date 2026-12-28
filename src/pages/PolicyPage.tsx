@@ -4,6 +4,7 @@ import { buildAddAllowlistEntryTx, buildKillSwitchTx, buildRemoveAllowlistEntryT
 import { ConfirmDialog } from '../components/common/ConfirmDialog'
 import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
+import { UnsavedChangesDialog } from '../components/common/UnsavedChangesDialog'
 import { AllowlistManager } from '../components/policy/AllowlistManager'
 import { AmountLimitCard } from '../components/policy/AmountLimitCard'
 import { KillSwitchToggle } from '../components/policy/KillSwitchToggle'
@@ -19,6 +20,12 @@ export function PolicyPage() {
   const policy = usePolicyState()
   const { address, isViewer } = useWallet()
   const mutation = useSignAndSubmitPolicyTx()
+  const [drafts, setDrafts] = useState<Record<string, boolean>>({})
+  const hasDrafts = Object.values(drafts).some(Boolean)
+  const blocker = useBlocker(hasDrafts)
+  const reportDraftChange = useCallback((key: string, dirty: boolean) => {
+    setDrafts((previous) => (previous[key] === dirty ? previous : { ...previous, [key]: dirty }))
+  }, [])
 
   // A blocked-payment shortcut (see lib/blockedFix.ts) arrives as ?fix=...
   // Read it once, then drop it from the URL so a reload doesn't reopen it.
@@ -56,6 +63,7 @@ export function PolicyPage() {
       )}
 
       <AmountLimitCard
+        onDraftChange={(dirty) => reportDraftChange('daily-cap', dirty)}
         title="Daily cap"
         helpText="The most the agent can spend in a UTC day, across all destinations."
         currentSmallestUnit={state.daily_cap}
@@ -79,6 +87,7 @@ export function PolicyPage() {
       />
 
       <AmountLimitCard
+        onDraftChange={(dirty) => reportDraftChange('per-call-max', dirty)}
         title="Per-call max"
         helpText="The most the agent can spend in a single payment."
         currentSmallestUnit={state.per_call_max}
@@ -99,6 +108,7 @@ export function PolicyPage() {
       />
 
       <AllowlistManager
+        onDraftChange={(dirty) => reportDraftChange('allowlist', dirty)}
         allowlist={state.allowlist}
         readOnly={isViewer}
         suggestedDestination={fix?.kind === 'allowlist' ? fix.destination : undefined}

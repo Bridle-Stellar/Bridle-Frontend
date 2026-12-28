@@ -41,6 +41,7 @@ export function viewerWallet(overrides: Partial<WalletContextValue> = {}): Walle
 export function renderWithProviders(ui: ReactElement, { wallet = connectedWallet(), route = '/' }: { wallet?: WalletContextValue; route?: string } = {}) {
   const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [route] })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: initialEntries ?? [route] })
   const result = render(
     <QueryClientProvider client={queryClient}>
       <WalletContext.Provider value={wallet}>

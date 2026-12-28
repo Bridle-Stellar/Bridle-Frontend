@@ -18,6 +18,7 @@ import { TransactionsPage } from './pages/TransactionsPage'
 // Vite's `base` (set for the GitHub Pages demo, which is served from a
 // subpath); '/' everywhere else.
 const ROUTER_BASENAME = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
+const router = createBrowserRouter([{ path: '*', element: <AuthGate /> }], { basename: ROUTER_BASENAME })
 
 const queryClient = new QueryClient({
   defaultOptions: {

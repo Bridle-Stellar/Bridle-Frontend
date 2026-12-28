@@ -127,6 +127,10 @@ function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, 
   const [confirmOpen, setConfirmOpen] = useState(suggestionNeeded)
   const [sharpRaiseAcknowledged, setSharpRaiseAcknowledged] = useState(false)
 
+  useEffect(() => {
+    onDraftChange?.(draft !== currentDisplay)
+  }, [currentDisplay, draft, onDraftChange])
+
   const valid = isValidAmountInput(draft, token)
   let newSmallestUnit: string | null = null
   if (valid) {
