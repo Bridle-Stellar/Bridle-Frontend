@@ -67,3 +67,22 @@ describe('TransactionsPage: x402 payments', () => {
     expect(await screen.findAllByText('x402 · authorized, settled by the API')).toHaveLength(1)
   })
 })
+
+describe('TransactionsPage: URL sync', () => {
+  it('loads filters from URL and sends them to the backend', async () => {
+    const fetchSpy = mockBackend(routes(45))
+    renderWithProviders(<TransactionsPage />, { route: '/transactions?status=rejected&offset=20' })
+    await screen.findByText('21–40 of 45')
+    const urls = fetchSpy.mock.calls.map(([input]) => String(input))
+    expect(urls.some((u) => u.includes('status=rejected') && u.includes('offset=20'))).toBe(true)
+  })
+
+  it('ignores invalid URL params', async () => {
+    const fetchSpy = mockBackend(routes(2))
+    renderWithProviders(<TransactionsPage />, { route: '/transactions?status=banana&offset=-5' })
+    await screen.findByText('1–2 of 2')
+    const urls = fetchSpy.mock.calls.map(([input]) => String(input))
+    expect(urls.some((u) => u.includes('status=banana'))).toBe(false)
+    expect(urls.some((u) => u.includes('offset=-5'))).toBe(false)
+  })
+})
