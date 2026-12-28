@@ -8,6 +8,13 @@ interface ImportMetaEnv {
   readonly VITE_BRIDLE_API_KEY?: string
   /** Optional JSON map of SEP-41 token contract ID -> verified decimals. See src/lib/tokens.ts. */
   readonly VITE_TOKEN_DECIMALS?: string
+  /**
+   * The Bridle Contract this dashboard signs for. Every unsigned transaction
+   * from the backend is checked against it before Freighter signs (issue #114);
+   * unset means policy changes are refused rather than signed unchecked.
+   * See src/lib/policyContract.ts.
+   */
+  readonly VITE_BRIDLE_CONTRACT_ID?: string
   /** "true" only in the public demo build — see src/demo/demoMode.ts. */
   readonly VITE_DEMO_MODE?: string
 }

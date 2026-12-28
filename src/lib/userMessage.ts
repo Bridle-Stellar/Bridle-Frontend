@@ -12,6 +12,7 @@ import { AccountChangedError, FreighterError, FreighterNotInstalledError, Wallet
 import { shortenAddress } from './format'
 import { NetworkMismatchError } from './network'
 import { SubmitTxError } from './submitTx'
+import { TamperedTransactionError } from './verifyTxXdr'
 
 const NOTHING_CHANGED = 'Nothing was changed.'
 
@@ -73,6 +74,10 @@ function describeApiStatus(err: ApiError): string {
 
 export function describeError(err: unknown): string {
   if (err instanceof NetworkMismatchError) return err.message
+  // Envelope checks (wrong contract, unreadable transaction, wrong function)
+  // write their own plain-language message: what happened, that nothing
+  // changed, and what to do next.
+  if (err instanceof TamperedTransactionError) return err.message
   if (err instanceof WalletDeclinedError) return `You declined the request in Freighter. ${NOTHING_CHANGED}`
   if (err instanceof WalletLockedError) {
     return `Freighter is locked or no longer connected to this site. Open the Freighter extension, unlock it, then try again. ${NOTHING_CHANGED}`
