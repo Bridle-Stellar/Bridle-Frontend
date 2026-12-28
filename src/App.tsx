@@ -30,15 +30,18 @@ const queryClient = new QueryClient({
       // One retry for transient failures (backend unreachable, 5xx). Never
       // for 4xx: retrying a 401 or 429 only repeats the problem.
       retry: (failureCount, error) => failureCount < 1 && isRetryable(error),
+      // Pause background polling while the tab is hidden; resume when focused.
+      refetchIntervalInBackground: false,
+      refetchOnWindowFocus: true,
     },
   },
 })
 
 function AuthGate() {
-  const { status } = useWallet()
+  const { status, isViewer } = useWallet()
 
   if (status === 'checking') return <LoadingState label="Checking wallet…" />
-  if (status !== 'connected') return <ConnectWallet />
+  if (status !== 'connected' && !isViewer) return <ConnectWallet />
 
   return (
     <Suspense fallback={<LoadingState label="Loading page…" />}>
