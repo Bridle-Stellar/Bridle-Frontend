@@ -1,0 +1,22 @@
+# Fast local checks that mirror the `lint` and `typecheck` steps in
+# .github/workflows/ci.yml, so lint and type errors show up before a CI round
+# trip. Install once with `pre-commit install`; see CONTRIBUTING.md,
+# "Pre-commit hooks".
+minimum_pre_commit_version: "3.0.0"
+
+repos:
+  - repo: local
+    hooks:
+      - id: oxlint
+        name: oxlint
+        description: Lint the staged JS/TS files with the repo's .oxlintrc.json.
+        entry: npx --no-install oxlint
+        language: system
+        files: \.[cm]?[jt]sx?$
+      - id: typecheck
+        name: typecheck
+        description: Type-check the project with `tsc -b` (mirrors `npm run typecheck`).
+        entry: npm run --silent typecheck
+        language: system
+        pass_filenames: false
+        files: \.(ts|tsx)$
