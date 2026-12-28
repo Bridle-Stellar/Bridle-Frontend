@@ -81,6 +81,16 @@ function MidnightNote() {
 
 /** Shared by the daily cap and per-call max forms — same shape, different contract call. */
 export function AmountLimitCard(props: AmountLimitCardProps) {
+  if (props.readOnly) {
+    return (
+      <Card title={props.title}>
+        <p className="mb-3 text-sm text-ink-muted">{props.helpText}</p>
+        <p className="text-sm text-ink-muted">
+          Current: <MoneyAmount amount={props.currentSmallestUnit} token={props.token} className="font-medium text-ink" />
+        </p>
+      </Card>
+    )
+  }
   // A limit in a token whose decimals aren't verified can't be edited: the
   // typed amount would have to be scaled by a guess. Show it read-only.
   if (!isKnownToken(props.token)) return <UnverifiedLimitCard {...props} />
@@ -112,9 +122,14 @@ function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, 
   // A shortcut only proposes a raise. If the limit is already high enough
   // (the owner changed it since the payment was blocked), say so instead.
   const suggestionNeeded = suggestion !== undefined && BigInt(suggestion.smallestUnit) > BigInt(currentSmallestUnit)
-  const [draft, setDraft] = useState(() => (suggestionNeeded ? toDisplayAmount(suggestion.smallestUnit, token) : currentDisplay))
+  const [initialDraft] = useState(() => (suggestionNeeded ? toDisplayAmount(suggestion.smallestUnit, token) : currentDisplay))
+  const [draft, setDraft] = useState(initialDraft)
   const [confirmOpen, setConfirmOpen] = useState(suggestionNeeded)
   const [sharpRaiseAcknowledged, setSharpRaiseAcknowledged] = useState(false)
+
+  useEffect(() => {
+    onDraftChange?.(draft !== currentDisplay)
+  }, [currentDisplay, draft, onDraftChange])
 
   const valid = isValidAmountInput(draft, token)
   let newSmallestUnit: string | null = null
@@ -126,6 +141,12 @@ function EditableAmountLimitCard({ title, helpText, currentSmallestUnit, token, 
     }
   }
   const hasChanged = newSmallestUnit !== null && newSmallestUnit !== currentSmallestUnit
+  // Dirty only once the owner has edited: a value a shortcut pre-filled isn't a draft they'd lose.
+  const dirty = hasChanged && draft !== initialDraft
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+    return () => onDirtyChange?.(false)
+  }, [dirty, onDirtyChange])
   const isLoosening = newSmallestUnit !== null && BigInt(newSmallestUnit) > BigInt(currentSmallestUnit)
   const isSharpRaiseChange = newSmallestUnit !== null && isSharpRaise(currentSmallestUnit, newSmallestUnit)
   const canConfirm = !isSharpRaiseChange || sharpRaiseAcknowledged
