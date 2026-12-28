@@ -46,4 +46,25 @@ describe('TransactionFilters', () => {
     expect(onChange).toHaveBeenLastCalledWith({})
     expect(screen.getByLabelText('Destination')).toHaveValue('')
   })
+
+  it('toggles the x402 filter', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<Controlled onChange={onChange} />)
+    const box = screen.getByLabelText('x402 payments only')
+    await user.click(box)
+    expect(onChange).toHaveBeenLastCalledWith({ x402: true })
+    await user.click(box)
+    expect(onChange).toHaveBeenLastCalledWith({ x402: undefined })
+  })
+
+  it('clears the x402 filter along with the rest', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<Controlled onChange={onChange} />)
+    await user.click(screen.getByLabelText('x402 payments only'))
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(onChange).toHaveBeenLastCalledWith({})
+    expect(screen.getByLabelText('x402 payments only')).not.toBeChecked()
+  })
 })
