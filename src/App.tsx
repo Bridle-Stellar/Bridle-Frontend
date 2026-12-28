@@ -34,6 +34,14 @@ const queryClient = new QueryClient({
   },
 })
 
+function RouteFallback({ label }: { label: string }) {
+  return (
+    <div role="status" aria-live="polite" aria-busy="true">
+      <LoadingState label={label} />
+    </div>
+  )
+}
+
 function AuthGate() {
   const { status, isViewer } = useWallet()
 

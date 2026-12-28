@@ -13,8 +13,20 @@ import { isX402Payment } from '../lib/x402'
 import { describeError } from '../lib/userMessage'
 import { filtersToSearchParams, parseTransactionFilters } from '../lib/transactionFilters'
 
+const SpendOverTimeChart = lazy(() =>
+  import('../components/transactions/SpendOverTimeChart').then((m) => ({ default: m.SpendOverTimeChart })),
+)
+
 const PAGE_SIZE = 20
 const X402_PARAM = 'x402'
+
+function ChartFallback() {
+  return (
+    <div role="status" aria-live="polite" aria-busy="true">
+      <LoadingState label="Loading chart..." />
+    </div>
+  )
+}
 
 export function TransactionsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
