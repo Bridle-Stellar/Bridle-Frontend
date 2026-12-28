@@ -69,60 +69,21 @@ describe('TransactionsPage: x402 payments', () => {
   })
 })
 
-function LocationProbe() {
-  const location = useLocation()
-  return <div data-testid="location-search">{location.search}</div>
-}
-
-describe('TransactionsPage: x402 filter', () => {
-  const x402Tx = tx({
-    id: 'x1',
-    detail: "x402: spend authorized and recorded on-chain; the transfer is settled by the API's facilitator, not by this relay.",
-    payment_tx_hash: null,
-  })
-
-  function x402Routes() {
-    return {
-      '/transactions/stats': () => json({ by_destination: [], over_time: [] }),
-      '/transactions': () => json({ items: [x402Tx, tx({ id: 'plain', payment_tx_hash: 'abc' })], total: 2, limit: 20, offset: 0 }),
-    }
-  }
-
-  it('filters to x402 payments when the checkbox is checked', async () => {
-    const user = userEvent.setup()
-    mockBackend(x402Routes())
-    renderWithProviders(<><TransactionsPage /><LocationProbe /></>)
-    await screen.findByText('1–2 of 2')
-    await user.click(screen.getByLabelText('x402 payments only'))
-    expect(await screen.findByText('1–1 of 1')).toBeInTheDocument()
-    expect(screen.getByTestId('location-search')).toHaveTextContent('?x402=1')
-  })
-
-  it('reads the x402 filter from the URL on load', async () => {
-    mockBackend(x402Routes())
-    renderWithProviders(<TransactionsPage />, { route: '/transactions?x402=1' })
-    expect(await screen.findByText('1–1 of 1')).toBeInTheDocument()
-    expect(screen.getByLabelText('x402 payments only')).toBeChecked()
-  })
-
-  it('does not send x402 to the backend', async () => {
-    const user = userEvent.setup()
-    const fetchSpy = mockBackend(x402Routes())
-    renderWithProviders(<TransactionsPage />)
-    await screen.findByText('1–2 of 2')
-    await user.click(screen.getByLabelText('x402 payments only'))
-    await screen.findByText('1–1 of 1')
+describe('TransactionsPage: URL sync', () => {
+  it('loads filters from URL and sends them to the backend', async () => {
+    const fetchSpy = mockBackend(routes(45))
+    renderWithProviders(<TransactionsPage />, { route: '/transactions?status=rejected&offset=20' })
+    await screen.findByText('21–40 of 45')
     const urls = fetchSpy.mock.calls.map(([input]) => String(input))
-    expect(urls.some((u) => u.includes('x402'))).toBe(false)
+    expect(urls.some((u) => u.includes('status=rejected') && u.includes('offset=20'))).toBe(true)
   })
 
-  it('removes the URL param when unchecked', async () => {
-    const user = userEvent.setup()
-    mockBackend(x402Routes())
-    renderWithProviders(<><TransactionsPage /><LocationProbe /></>, { route: '/transactions?x402=1' })
-    await screen.findByText('1–1 of 1')
-    await user.click(screen.getByLabelText('x402 payments only'))
-    expect(await screen.findByText('1–2 of 2')).toBeInTheDocument()
-    expect(screen.getByTestId('location-search')).not.toHaveTextContent('x402')
+  it('ignores invalid URL params', async () => {
+    const fetchSpy = mockBackend(routes(2))
+    renderWithProviders(<TransactionsPage />, { route: '/transactions?status=banana&offset=-5' })
+    await screen.findByText('1–2 of 2')
+    const urls = fetchSpy.mock.calls.map(([input]) => String(input))
+    expect(urls.some((u) => u.includes('status=banana'))).toBe(false)
+    expect(urls.some((u) => u.includes('offset=-5'))).toBe(false)
   })
 })

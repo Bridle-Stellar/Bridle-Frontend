@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ErrorState } from '../components/common/ErrorState'
 import { LoadingState } from '../components/common/LoadingState'
@@ -10,32 +10,26 @@ import { useStats } from '../hooks/useStats'
 import { useTransactions } from '../hooks/useTransactions'
 import { isX402Payment } from '../lib/x402'
 import { describeError } from '../lib/userMessage'
+import { filtersToSearchParams, parseTransactionFilters } from '../lib/transactionFilters'
 
 const PAGE_SIZE = 20
 const X402_PARAM = 'x402'
 
 export function TransactionsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [filters, setFilters] = useState<FilterState>(() => (searchParams.get(X402_PARAM) === '1' ? { x402: true } : {}))
-  const [offset, setOffset] = useState(0)
-
+ 
+  const { filters, offset } = parseTransactionFilters(searchParams)  
   const { x402, ...apiFilters } = filters
   const params = useMemo(() => ({ ...apiFilters, limit: PAGE_SIZE, offset }), [apiFilters, offset])
   const transactions = useTransactions(params)
   const stats = useStats({ start_date: apiFilters.start_date, end_date: apiFilters.end_date, bucket: 'day' })
 
   function handleFiltersChange(next: FilterState) {
-    setFilters(next)
-    setOffset(0)
-    setSearchParams(
-      (prev) => {
-        const updated = new URLSearchParams(prev)
-        if (next.x402) updated.set(X402_PARAM, '1')
-        else updated.delete(X402_PARAM)
-        return updated
-      },
-      { replace: true },
-    )
+    setSearchParams(filtersToSearchParams(next, 0))
+  }
+
+  function handlePageChange(nextOffset: number) {
+    setSearchParams(filtersToSearchParams(filters, nextOffset))
   }
 
   const token = transactions.data?.items[0]?.token ?? 'native'
@@ -69,7 +63,7 @@ export function TransactionsPage() {
       ) : transactions.isError ? (
         <ErrorState message={describeError(transactions.error)} onRetry={() => transactions.refetch()} />
       ) : (
-        page && <TransactionTable page={page} onPageChange={setOffset} />
+        page && <TransactionTable page={page} onPageChange={handlePageChange} />
       )}
     </div>
   )
