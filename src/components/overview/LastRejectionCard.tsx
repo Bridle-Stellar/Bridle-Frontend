@@ -1,5 +1,6 @@
 import type { TransactionOut } from '../../api/types'
-import { formatRelativeTime, shortenAddress } from '../../lib/format'
+import { useTranslation } from '../../hooks/useTranslation'
+import { shortenAddress } from '../../lib/format'
 import { describeRejection, helpUrlForRejection } from '../../lib/rejectionReasons'
 import { Card } from '../common/Card'
 import { FixShortcutLink } from '../common/FixShortcutLink'
@@ -8,16 +9,18 @@ import { RelativeTime } from '../common/RelativeTime'
 
 /** "A blocked spend the owner doesn't know about is a support problem waiting to happen" — so this is always visible, not tucked into the transaction log. */
 export function LastRejectionCard({ transaction }: { transaction: TransactionOut | null }) {
+  const { t, rich } = useTranslation()
+
   if (!transaction) {
     return (
-      <Card title="Most recent blocked payment">
-        <p className="text-sm text-healthy">No blocked payments — everything the agent has tried has gone through.</p>
+      <Card title={t('lastRejection.title')}>
+        <p className="text-sm text-healthy">{t('lastRejection.none')}</p>
       </Card>
     )
   }
 
   return (
-    <Card title="Most recent blocked payment" className="border-warning">
+    <Card title={t('lastRejection.title')} className="border-warning">
       <p className="text-sm font-medium text-ink">{describeRejection(transaction.rejection_reason)}</p>
       <a
         href={helpUrlForRejection(transaction.rejection_reason)}
@@ -25,11 +28,14 @@ export function LastRejectionCard({ transaction }: { transaction: TransactionOut
         rel="noreferrer"
         className="mt-2 inline-block text-sm font-medium text-accent hover:underline"
       >
-        Learn more
+        {t('lastRejection.learnMore')}
       </a>
       <p className="mt-2 text-sm text-ink-muted">
-        <MoneyAmount amount={transaction.amount} token={transaction.token} /> to {shortenAddress(transaction.destination)} ·{' '}
-        <RelativeTime iso={transaction.created_at} />
+        {rich('lastRejection.detail', {
+          amount: <MoneyAmount amount={transaction.amount} token={transaction.token} />,
+          destination: shortenAddress(transaction.destination),
+          time: <RelativeTime iso={transaction.created_at} />,
+        })}
       </p>
       <FixShortcutLink transaction={transaction} className="mt-3 inline-block text-sm" />
     </Card>
