@@ -57,7 +57,8 @@ Bridle is three repos:
   rejection reason. The file is built in the browser.
 - **Policy** — edit the daily cap, per-call max, and the destination
   allowlist, and toggle the emergency stop. Every change shows old → new
-  before it asks for a signature.
+  before it asks for a signature. Leaving with an unsaved edit prompts you
+  to stay or discard it.
 - **Settings** — registered agent address(es), session (disconnect),
   network info, and alerts. An in-app alert appears on every screen when
   today's spend reaches a chosen share of the daily cap (80% by default,
@@ -75,6 +76,8 @@ show demo data**, not a real wallet or backend.
 | ![Overview screen with today's spend against the daily cap, the most recent blocked payment, and recent activity. Demo data.](docs/screenshots/overview.png) | ![Transaction history with a spend-over-time chart, filters, and plain-language rejection reasons. Demo data.](docs/screenshots/transactions.png) |
 | **Policy: old → new confirm step (demo data)** | **Emergency stop on (demo data)** |
 | ![Policy screen with the confirm dialog showing the daily cap changing from 100 XLM to 150 XLM before signing. Demo data.](docs/screenshots/policy-confirm.png) | ![Overview with the red "Emergency stop is ON" banner. Demo data.](docs/screenshots/emergency-stop.png) |
+| **Policy: unsaved changes (demo data)** | |
+| ![Policy screen with the accessible unsaved-changes dialog open before leaving an edited policy. Demo data.](docs/screenshots/policy-unsaved.png) | |
 
 ## Setup
 
@@ -253,6 +256,12 @@ What a `<meta>` CSP can't do: browsers ignore `frame-ancestors`,
 also send `Content-Security-Policy: frame-ancestors 'none'` (or
 `X-Frame-Options: DENY`) as an HTTP header to prevent clickjacking.
 
+External links go through `src/components/common/ExternalLink.tsx`. It
+always sets `target="_blank"` with `rel="noopener noreferrer"` and
+`referrerPolicy="no-referrer"`, so a new tab can't access the opener or
+learn the dashboard URL. Use it for every link that leaves Bridle instead
+of a raw `<a>`.
+
 Dependencies: CI runs `npm audit --audit-level=high` on every push and PR,
 and Dependabot (`.github/dependabot.yml`) opens weekly update PRs for npm
 packages and GitHub Actions.
@@ -323,6 +332,12 @@ src/
 e2e/            Playwright tests
 scripts/        Screenshot capture for the README
 ```
+
+## FAQ
+
+Common owner questions — who can change your policy, whether the dashboard
+holds your funds, what x402 payments are, and more — are answered in
+[docs/FAQ.md](docs/FAQ.md).
 
 ## Contributing
 

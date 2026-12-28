@@ -11,6 +11,7 @@ import { useAgentSpendToday } from '../hooks/useAgentSpendToday'
 import { useLastRejection } from '../hooks/useLastRejection'
 import { usePolicyState } from '../hooks/usePolicy'
 import { useSpendSummary } from '../hooks/useSpendSummary'
+import { useTranslation } from '../hooks/useTranslation'
 import { useRecentTransactions } from '../hooks/useTransactions'
 import { spendByAgent } from '../lib/agentSpend'
 import { describeError } from '../lib/userMessage'
@@ -25,18 +26,9 @@ export function OverviewPage() {
   const lastRejection = useLastRejection()
   const policy = usePolicyState()
   const agentSpend = useAgentSpendToday()
+  const { t } = useTranslation()
 
-  if (summary.isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="grid gap-4 md:grid-cols-2">
-          <CardSkeleton title="Today's spending" label="Loading overview…" lines={SPENDING_LINES} />
-          <CardSkeleton title="Most recent blocked payment" />
-        </div>
-        <ListSkeleton title="Recent activity" rows={5} />
-      </div>
-    )
-  }
+  if (summary.isLoading) return <LoadingState label={t('overview.loading')} />
   if (summary.isError || !summary.data) {
     return <ErrorState message={describeError(summary.error)} onRetry={() => summary.refetch()} />
   }
@@ -46,33 +38,29 @@ export function OverviewPage() {
   return (
     <div className="space-y-4">
       {policy.isError ? (
-        <ErrorState message="Couldn't check the emergency-stop state." onRetry={() => policy.refetch()} />
+        <ErrorState message={t('overview.killSwitchCheckFailed')} onRetry={() => policy.refetch()} />
       ) : (
         policy.data && <KillSwitchBanner policy={policy.data} />
       )}
 
       {looksUnconfigured && (
         <div className="rounded-lg border border-accent bg-accent-soft p-4 text-sm">
-          <p className="font-medium text-ink">No spending policy set up yet</p>
-          <p className="mt-1 text-ink-muted">Get your agent's guardrails running in under a minute.</p>
+          <p className="font-medium text-ink">{t('overview.noPolicyTitle')}</p>
+          <p className="mt-1 text-ink-muted">{t('overview.noPolicyBody')}</p>
           <Link to="/onboarding" className="mt-2 inline-block font-medium text-accent hover:text-accent-hover">
-            Set up policy →
+            {t('overview.setUpPolicy')}
           </Link>
         </div>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <SpendProgressCard summary={summary.data} />
-        {lastRejection.isLoading ? (
-          <CardSkeleton title="Most recent blocked payment" label="Checking for blocked payments…" />
-        ) : (
-          <LastRejectionCard transaction={lastRejection.data} />
-        )}
+        {lastRejection.isLoading ? <LoadingState label={t('overview.checkingBlocked')} /> : <LastRejectionCard transaction={lastRejection.data} />}
       </div>
 
       {policy.data?.available &&
         (agentSpend.isLoading ? (
-          <ListSkeleton title="Spent today, by agent" label="Adding up spend by agent…" rows={2} />
+          <LoadingState label={t('overview.addingUpByAgent')} />
         ) : agentSpend.isError ? (
           <ErrorState message={describeError(agentSpend.error)} onRetry={() => agentSpend.refetch()} />
         ) : (
@@ -87,9 +75,9 @@ export function OverviewPage() {
         ))}
 
       {recent.isLoading ? (
-        <ListSkeleton title="Recent activity" label="Loading recent activity…" rows={5} />
+        <LoadingState label={t('overview.loadingActivity')} />
       ) : recent.isError ? (
-        <ErrorState message="Couldn't load recent activity." onRetry={() => recent.refetch()} />
+        <ErrorState message={t('overview.activityFailed')} onRetry={() => recent.refetch()} />
       ) : (
         <RecentActivityList transactions={recent.data?.items ?? []} />
       )}

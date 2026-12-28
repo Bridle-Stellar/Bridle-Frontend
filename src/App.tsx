@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router-dom'
 import { ConnectWallet } from './components/onboarding/ConnectWallet'
 import { ErrorBoundary } from './components/common/ErrorBoundary'
 import { LoadingState } from './components/common/LoadingState'
@@ -18,6 +18,7 @@ import { TransactionsPage } from './pages/TransactionsPage'
 // Vite's `base` (set for the GitHub Pages demo, which is served from a
 // subpath); '/' everywhere else.
 const ROUTER_BASENAME = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
+const router = createBrowserRouter([{ path: '*', element: <AuthGate /> }], { basename: ROUTER_BASENAME })
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -51,6 +52,10 @@ function AuthGate() {
     </Routes>
   )
 }
+
+// A data router (not <BrowserRouter>) because useBlocker, which the policy
+// page uses to guard unsaved edits, only works under one.
+const router = createBrowserRouter([{ path: '*', element: <AuthGate /> }], { basename: ROUTER_BASENAME })
 
 export function App() {
   return (
