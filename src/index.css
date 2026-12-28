@@ -73,6 +73,22 @@
   }
 }
 
+/*
+ * In forced-colors (Windows High Contrast), the UA replaces custom fills
+ * with system Canvas/ButtonFace colors. Keeping dark-mode `#14161c` on-*
+ * tokens produces near-black text on a black Canvas (1.16:1 contrast).
+ * Map `on-*` tokens to system foreground colors so filled buttons and
+ * pills stay readable in both light and dark high-contrast modes.
+ */
+@media (forced-colors: active) {
+  :root {
+    --color-on-accent: ButtonText;
+    --color-on-healthy: CanvasText;
+    --color-on-warning: CanvasText;
+    --color-on-blocked: CanvasText;
+  }
+}
+
 body {
   background-color: var(--color-paper-muted);
   color: var(--color-ink);
