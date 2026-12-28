@@ -4,6 +4,7 @@ import { ErrorState } from '../components/common/ErrorState'
 import { CardSkeleton, TransactionTableSkeleton } from '../components/common/Skeleton'
 import { ExportCsvButton } from '../components/transactions/ExportCsvButton'
 import { SpendOverTimeChart } from '../components/transactions/SpendOverTimeChart'
+import { CHART_RANGES, RANGE_DAYS, type ChartRange } from '../components/transactions/chartRange'
 import { TransactionFilters, type FilterState } from '../components/transactions/TransactionFilters'
 import { TransactionTable } from '../components/transactions/TransactionTable'
 import { useStats } from '../hooks/useStats'
@@ -53,7 +54,14 @@ export function TransactionsPage() {
       ) : stats.isError ? (
         <ErrorState message="Couldn't load the spend chart." onRetry={() => stats.refetch()} />
       ) : (
-        stats.data && <SpendOverTimeChart buckets={stats.data.over_time} token={token} />
+        stats.data && (
+          <SpendOverTimeChart
+            buckets={stats.data.over_time}
+            token={token}
+            range={chartRange}
+            onRangeChange={handleRangeChange}
+          />
+        )
       )}
 
       <TransactionFilters value={filters} onChange={handleFiltersChange} />
