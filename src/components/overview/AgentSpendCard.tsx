@@ -1,4 +1,5 @@
 import Decimal from 'decimal.js'
+import { useTranslation } from '../../hooks/useTranslation'
 import type { AgentSpend } from '../../lib/agentSpend'
 import { shortenAddress } from '../../lib/format'
 import { Card } from '../common/Card'
@@ -21,13 +22,15 @@ function shareOfCap(total: string, cap: number | string): string | null {
 }
 
 export function AgentSpendCard({ rows, token, cap, truncated, countedPayments, totalPayments }: AgentSpendCardProps) {
+  const { t, rich } = useTranslation()
+
   return (
-    <Card title="Spent today, by agent">
+    <Card title={t('agentSpend.title')}>
       <p className="mb-3 text-sm text-ink-muted">
-        All agents share one daily cap of <MoneyAmount amount={cap} token={token} />.
+        {rich('agentSpend.sharedCap', { amount: <MoneyAmount amount={cap} token={token} /> })}
       </p>
       {rows.length === 0 ? (
-        <p className="text-sm text-ink-muted">No agents registered.</p>
+        <p className="text-sm text-ink-muted">{t('agentSpend.noAgents')}</p>
       ) : (
         <ul className="divide-y divide-border">
           {rows.map((row) => {
@@ -36,15 +39,15 @@ export function AgentSpendCard({ rows, token, cap, truncated, countedPayments, t
               <li key={row.agent ?? 'unattributed'} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                 <div className="min-w-0">
                   <p className={row.agent ? 'truncate font-mono text-xs text-ink' : 'text-ink'} title={row.agent ?? undefined}>
-                    {row.agent ? shortenAddress(row.agent, 6, 6) : 'Not attributed to an agent'}
+                    {row.agent ? shortenAddress(row.agent, 6, 6) : t('agentSpend.unattributed')}
                   </p>
                   <p className="text-xs text-ink-muted">
-                    {row.paymentCount} {row.paymentCount === 1 ? 'payment' : 'payments'}
+                    {t(row.paymentCount === 1 ? 'agentSpend.onePayment' : 'agentSpend.manyPayments', { count: row.paymentCount })}
                   </p>
                 </div>
                 <p className="shrink-0 text-right">
                   <MoneyAmount amount={row.total} token={token} className="font-medium text-ink" />
-                  {share && <span className="block text-xs text-ink-muted">{share} of cap</span>}
+                  {share && <span className="block text-xs text-ink-muted">{t('agentSpend.shareOfCap', { share })}</span>}
                 </p>
               </li>
             )
@@ -53,8 +56,7 @@ export function AgentSpendCard({ rows, token, cap, truncated, countedPayments, t
       )}
       {truncated && (
         <p role="note" className="mt-3 rounded-md border border-warning bg-warning-soft px-3 py-2 text-sm text-ink">
-          Counted from the {countedPayments} most recent of {totalPayments} approved payments today, so these totals may be
-          low. The total under "Today's spending" is exact.
+          {t('agentSpend.truncated', { counted: countedPayments, total: totalPayments })}
         </p>
       )}
     </Card>

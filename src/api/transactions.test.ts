@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { json, mockBackend } from '../test/mockFetch'
 import { tx } from '../test/fixtures'
-import { collectTransactions } from './transactions'
+import { collectTransactions, listTransactions } from './transactions'
 
 const rows = (n: number, from = 0) => Array.from({ length: n }, (_, i) => tx({ id: `t${from + i}` }))
 
@@ -53,5 +53,13 @@ describe('collectTransactions', () => {
   it('handles an empty result', async () => {
     pagedBackend([])
     expect(await collectTransactions({})).toEqual({ items: [], total: 0, truncated: false })
+  })
+
+  it('preserves amount precision above 2^53 as string', async () => {
+    mockBackend({
+      '/transactions': () => new Response('{"items":[{"id":"t1","agent":null,"destination":"GA3TOQO3RYBVTUAV2HRPSSMAZTCDUUWPNDTPSLI5N3BPE5PTNXKS4WSO","token":"native","amount":90071992547409930,"status":"approved","rejection_reason":null,"detail":null,"payment_tx_hash":null,"contract_tx_hash":null,"source":"relay","created_at":"2026-01-01T00:00:00Z"}],"total":1,"limit":50,"offset":0}', { headers: { 'Content-Type': 'application/json' } }),
+    })
+    const page = await listTransactions()
+    expect(page.items[0].amount).toBe('90071992547409930')
   })
 })
