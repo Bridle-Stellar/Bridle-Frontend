@@ -18,6 +18,8 @@ interface ConfirmDialogProps {
   cancelLabel?: string
   /** 'danger' is reserved for the kill switch and other hard-stop actions — see README "Accessibility and trust signals". */
   tone?: 'default' | 'danger'
+  /** False for dialogs that don't precede a signature (e.g. discarding edits): hides the network line and mismatch block. Default true. */
+  signing?: boolean
   busy?: boolean
   busyLabel?: string
   errorMessage?: string | null
@@ -51,6 +53,7 @@ function DialogPanel({
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   tone = 'default',
+  signing = true,
   busy = false,
   busyLabel = 'Working…',
   errorMessage,
@@ -69,7 +72,7 @@ function DialogPanel({
   // the network and refuses to continue if Freighter is on another one.
   // (Outside a WalletProvider — isolated component tests — there is no wallet to check.)
   const wallet = useOptionalWallet()
-  const networkMismatch = wallet !== null && !isExpectedNetwork(wallet.networkPassphrase)
+  const networkMismatch = signing && wallet !== null && !isExpectedNetwork(wallet.networkPassphrase)
   const panelRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
 
@@ -146,7 +149,7 @@ function DialogPanel({
           </div>
         )}
         {children && <div className="mt-4">{children}</div>}
-        {wallet && (
+        {signing && wallet && (
           <p className="mt-4 flex items-center justify-between gap-3 rounded-md bg-paper-muted px-3 py-2 text-sm">
             <span className="text-ink-muted">Signs on network</span>
             <span className="font-semibold text-ink">{EXPECTED_NETWORK_NAME}</span>
