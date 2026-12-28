@@ -64,6 +64,7 @@ export function useAlerts(): {
   const threshold = useSpendThreshold()
   const perAgentThresholds = usePerAgentThresholds()
   const summary = useSpendSummary()
+  const pollingInterval = usePollingInterval()
   const policy = usePolicyState({ refetchInterval: policyPollingInterval(pollingInterval) })
   const [, setDismissals] = useState(0)
   const [killSwitchChange, setKillSwitchChange] = useState<boolean | null>(null)

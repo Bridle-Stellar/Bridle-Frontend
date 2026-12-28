@@ -64,7 +64,7 @@ describe('useAlerts: spend crossing the threshold', () => {
 
     backend.state.summary = { total_spent: 800_000_000 }
     await advance(SUMMARY_POLL_MS)
-    expect(result.current.spend).toMatchObject({ percent: 80, threshold: 80, spent: 800_000_000, cap: 1_000_000_000, token: 'native' })
+    expect(result.current.spend).toMatchObject({ percent: 80, threshold: 80, spent: '800000000', cap: '1000000000', token: 'native' })
   })
 
   it('clears when a new policy day starts with nothing spent', async () => {
