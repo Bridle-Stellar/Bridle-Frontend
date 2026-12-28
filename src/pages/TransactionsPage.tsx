@@ -13,6 +13,7 @@ import { describeError } from '../lib/userMessage'
 import { filtersToSearchParams, parseTransactionFilters } from '../lib/transactionFilters'
 
 const PAGE_SIZE = 20
+const X402_PARAM = 'x402'
 
 export function TransactionsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
