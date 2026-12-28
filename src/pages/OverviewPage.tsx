@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AgentSpendCard } from '../components/overview/AgentSpendCard'
 import { KillSwitchBanner } from '../components/overview/KillSwitchBanner'
@@ -13,7 +14,7 @@ import { usePolicyState } from '../hooks/usePolicy'
 import { useSpendSummary } from '../hooks/useSpendSummary'
 import { useTranslation } from '../hooks/useTranslation'
 import { useRecentTransactions } from '../hooks/useTransactions'
-import { spendByAgent } from '../lib/agentSpend'
+import { spendByAgent, spendByAgentFromSummary, type AgentSpendRange } from '../lib/agentSpend'
 import { describeError } from '../lib/userMessage'
 
 // Matches SpendProgressCard: headline amount, progress bar, remaining line.

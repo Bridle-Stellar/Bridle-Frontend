@@ -2,6 +2,7 @@ import { apiGet } from './client'
 import { normalizeMoneyAmount, quoteIntegerFields } from './amounts'
 import type {
   SpendSummary,
+  SpendSummaryParams,
   StatsParams,
   StatsResponse,
   TransactionListParams,

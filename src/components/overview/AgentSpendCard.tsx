@@ -2,23 +2,45 @@ import Decimal from 'decimal.js'
 import { useTranslation } from '../../hooks/useTranslation'
 import type { AgentSpend } from '../../lib/agentSpend'
 import { shortenAddress } from '../../lib/format'
+import { describeError } from '../../lib/userMessage'
 import { Card } from '../common/Card'
+import { ErrorState } from '../common/ErrorState'
+import { LoadingState } from '../common/LoadingState'
 import { MoneyAmount } from '../common/MoneyAmount'
+
+const RANGE_OPTIONS: { value: AgentSpendRange; label: string }[] = [
+  { value: 'today', label: 'Today' },
+  { value: '7d', label: '7 days' },
+  { value: '30d', label: '30 days' },
+]
+
+const RANGE_TITLE: Record<AgentSpendRange, string> = {
+  today: 'Spent today, by agent',
+  '7d': 'Spent in last 7 days, by agent',
+  '30d': 'Spent in last 30 days, by agent',
+}
 
 interface AgentSpendCardProps {
   rows: AgentSpend[]
   token: string
-  /** The shared daily cap, smallest units. */
+  /** The shared daily cap, smallest units (used when range is 'today'). */
   cap: number | string
   truncated: boolean
   countedPayments: number
   totalPayments: number
+  range?: AgentSpendRange
+  onRangeChange?: (range: AgentSpendRange) => void
+  isLoading?: boolean
+  error?: unknown
+  onRetry?: () => void
+  /** Total spent across the chosen range (smallest units), if known. */
+  rangeTotal?: number | string
 }
 
-function shareOfCap(total: string, cap: number | string): string | null {
-  const capDecimal = new Decimal(cap)
-  if (capDecimal.lessThanOrEqualTo(0)) return null
-  return `${new Decimal(total).div(capDecimal).times(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0)}%`
+function shareOfDenominator(total: string, denominator: number | string): string | null {
+  const denomDecimal = new Decimal(denominator)
+  if (denomDecimal.lessThanOrEqualTo(0)) return null
+  return `${new Decimal(total).div(denomDecimal).times(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toFixed(0)}%`
 }
 
 export function AgentSpendCard({ rows, token, cap, truncated, countedPayments, totalPayments }: AgentSpendCardProps) {
@@ -34,7 +56,7 @@ export function AgentSpendCard({ rows, token, cap, truncated, countedPayments, t
       ) : (
         <ul className="divide-y divide-border">
           {rows.map((row) => {
-            const share = shareOfCap(row.total, cap)
+            const share = shareOfDenominator(row.total, shareDenominator)
             return (
               <li key={row.agent ?? 'unattributed'} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                 <div className="min-w-0">
@@ -54,7 +76,8 @@ export function AgentSpendCard({ rows, token, cap, truncated, countedPayments, t
           })}
         </ul>
       )}
-      {truncated && (
+
+      {isToday && !isLoading && !error && truncated && (
         <p role="note" className="mt-3 rounded-md border border-warning bg-warning-soft px-3 py-2 text-sm text-ink">
           {t('agentSpend.truncated', { counted: countedPayments, total: totalPayments })}
         </p>
