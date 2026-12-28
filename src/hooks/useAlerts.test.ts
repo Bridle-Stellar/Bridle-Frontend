@@ -8,14 +8,14 @@ import {
   writePerAgentThresholds,
   writeSpendThreshold,
 } from '../lib/alerts'
+import { DEFAULT_POLLING_INTERVAL_MS, POLICY_MIN_POLLING_INTERVAL_MS, writePollingInterval } from '../lib/polling'
 import { DEST_B, policy, summary } from '../test/fixtures'
 import { json, mockBackend } from '../test/mockFetch'
 import { advance, renderHookWithClient } from '../test/renderHookWithClient'
 import { useAlerts, usePerAgentThresholds } from './useAlerts'
 
-// The intervals set in useSpendSummary.ts and useAlerts.ts.
-const SUMMARY_POLL_MS = 5_000
-const POLICY_POLL_MS = 15_000
+const SUMMARY_POLL_MS = DEFAULT_POLLING_INTERVAL_MS
+const POLICY_POLL_MS = POLICY_MIN_POLLING_INTERVAL_MS
 
 const OWNER = policy().owner
 const OTHER_OWNER = DEST_B
@@ -149,6 +149,55 @@ describe('useAlerts: dismissing the spend alert', () => {
   })
 })
 
+describe('useAlerts: when the browser cannot save', () => {
+  it('still hides a dismissed spend alert for as long as the page is open', async () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'QuotaExceededError')
+    })
+    const backend = liveBackend({ summary: { total_spent: 850_000_000 } })
+    const { result } = await renderAlerts()
+    act(() => result.current.spend?.dismiss())
+    expect(result.current.spend).toBeNull()
+
+    await advance(SUMMARY_POLL_MS)
+    expect(backend.reads('/transactions/summary')).toBe(2)
+    expect(result.current.spend).toBeNull()
+  })
+})
+
+describe('useAlerts: spend per agent', () => {
+  const withAgents = (...by_agent: { agent: string | null; total_spent: number }[]) => ({ by_agent }) as Partial<SpendSummary>
+
+  it('alerts for an agent that reaches its own threshold of the daily cap, until dismissed', async () => {
+    writePerAgentThresholds({ [OWNER]: 50, [OTHER_OWNER]: 50 })
+    const backend = liveBackend({ summary: withAgents({ agent: OWNER, total_spent: 499_999_999 }, { agent: OTHER_OWNER, total_spent: 100 }) })
+    const { result } = await renderAlerts()
+    expect(result.current.perAgentSpend).toEqual([])
+
+    backend.state.summary = withAgents({ agent: OWNER, total_spent: 500_000_000 }, { agent: OTHER_OWNER, total_spent: 100 })
+    await advance(SUMMARY_POLL_MS)
+    expect(result.current.perAgentSpend).toMatchObject([{ agent: OWNER, percent: 50, threshold: 50, spent: '500000000', cap: '1000000000' }])
+
+    act(() => result.current.perAgentSpend[0].dismiss())
+    expect(result.current.perAgentSpend).toEqual([])
+    // It must not use up the saved dismissal of the overall alert.
+    expect(localStorage.getItem('bridle.alerts.dismissedSpend')).toBeNull()
+  })
+
+  it('says nothing for an agent without a threshold, one turned off, or spend with no known agent', async () => {
+    writePerAgentThresholds({ [OWNER]: null })
+    liveBackend({
+      summary: withAgents(
+        { agent: OWNER, total_spent: 1_000_000_000 },
+        { agent: OTHER_OWNER, total_spent: 1_000_000_000 },
+        { agent: null, total_spent: 1_000_000_000 },
+      ),
+    })
+    const { result } = await renderAlerts()
+    expect(result.current.perAgentSpend).toEqual([])
+  })
+})
+
 describe('useAlerts: emergency stop changes', () => {
   it('reports each change once, and a dismissed one stays dismissed until the next change', async () => {
     const backend = liveBackend({ policy: { kill_switch_active: false } })
@@ -217,6 +266,18 @@ describe('useAlerts: emergency stop changes', () => {
     expect(result.current.killSwitch).toBeNull()
   })
 
+  it("drops one owner's alert when the owner changes", async () => {
+    const backend = liveBackend({ policy: { kill_switch_active: false } })
+    const { result } = await renderAlerts()
+    backend.state.policy = { kill_switch_active: true }
+    await advance(POLICY_POLL_MS)
+    expect(result.current.killSwitch?.active).toBe(true)
+
+    backend.state.policy = { owner: OTHER_OWNER, kill_switch_active: false }
+    await advance(POLICY_POLL_MS)
+    expect(result.current.killSwitch).toBeNull()
+  })
+
   it('compares a new owner with what this browser last saw for that owner', async () => {
     writeLastKillSwitch(OTHER_OWNER, false)
     const backend = liveBackend({ policy: { kill_switch_active: true } })
@@ -253,6 +314,16 @@ describe('useAlerts: cleaning up', () => {
 
     unmount()
     expect(vi.getTimerCount()).toBe(0)
+    const before = backend.spy.mock.calls.length
+    await advance(4 * POLICY_POLL_MS)
+    expect(backend.spy).toHaveBeenCalledTimes(before)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('sends nothing more and keeps no timer when live refresh is turned off', async () => {
+    writePollingInterval(false)
+    const backend = liveBackend()
+    await renderAlerts()
     const before = backend.spy.mock.calls.length
     await advance(4 * POLICY_POLL_MS)
     expect(backend.spy).toHaveBeenCalledTimes(before)

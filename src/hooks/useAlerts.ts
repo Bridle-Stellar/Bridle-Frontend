@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import type { SpendSummary } from '../api/types'
 import {
+  agentSpendDismissalKey,
+  agentSpendThresholdReached,
   DEFAULT_SPEND_THRESHOLD,
-  dismissPerAgentSpendAlert,
   dismissSpendAlert,
-  isPerAgentSpendAlertDismissed,
   isSpendAlertDismissed,
   percentOfCap,
-  perAgentSpendDismissalKey,
-  perAgentSpendThresholdReached,
   readLastKillSwitch,
   readPerAgentThresholds,
   readSpendThreshold,
@@ -22,6 +21,12 @@ import { usePolicyState } from './usePolicy'
 import { usePollingInterval } from './usePollingInterval'
 import { useSpendSummary } from './useSpendSummary'
 
+/** Today's spend per agent, as GET /transactions/summary sends it on backends that have it. */
+interface AgentSpendRow {
+  agent: string | null
+  total_spent: number | string
+}
+
 export function useSpendThreshold() {
   return useSyncExternalStore(subscribeToAlertSettings, () => readSpendThreshold(), () => DEFAULT_SPEND_THRESHOLD)
 }
@@ -35,8 +40,9 @@ export function usePerAgentThresholds() {
 export interface SpendAlert {
   percent: number
   threshold: number
-  spent: number
-  cap: number
+  /** Smallest-unit amount; the API layer hands it over as a decimal string. */
+  spent: number | string
+  cap: number | string
   token: string
   dismiss: () => void
 }
@@ -45,8 +51,9 @@ export interface PerAgentSpendAlert {
   agent: string
   percent: number
   threshold: number
-  spent: number
-  cap: number
+  /** Smallest-unit amount; the API layer hands it over as a decimal string. */
+  spent: number | string
+  cap: number | string
   token: string
   dismiss: () => void
 }
@@ -66,7 +73,9 @@ export function useAlerts(): {
   const summary = useSpendSummary()
   const pollingInterval = usePollingInterval()
   const policy = usePolicyState({ refetchInterval: policyPollingInterval(pollingInterval) })
-  const [, setDismissals] = useState(0)
+  // Also kept here, so Dismiss works when this browser blocks storage.
+  const [dismissed, setDismissed] = useState<readonly string[]>([])
+  const dismiss = (key: string) => setDismissed((keys) => [...keys, key])
   const [killSwitchChange, setKillSwitchChange] = useState<boolean | null>(null)
   const [observed, setObserved] = useState<{ owner: string; active: boolean } | null>(null)
 
@@ -79,6 +88,7 @@ export function useAlerts(): {
     // Compare with what this page last saw, or on first read with what this
     // browser last saw. The first time ever there's nothing to compare with.
     const lastSeen = observed?.owner === owner ? observed.active : readLastKillSwitch(owner)
+    if (observed && observed.owner !== owner) setKillSwitchChange(null) // that alert was about another owner
     setObserved({ owner, active: killSwitchActive })
     if (lastSeen !== null && lastSeen !== killSwitchActive) setKillSwitchChange(killSwitchActive)
   }
@@ -90,7 +100,7 @@ export function useAlerts(): {
   const data = summary.data
   if (data && threshold !== null && spendThresholdReached(data.total_spent, data.cap, threshold)) {
     const key = spendDismissalKey(data.period_start, threshold)
-    if (!isSpendAlertDismissed(key)) {
+    if (!dismissed.includes(key) && !isSpendAlertDismissed(key)) {
       spend = {
         percent: percentOfCap(data.total_spent, data.cap) ?? threshold,
         threshold,
@@ -99,7 +109,7 @@ export function useAlerts(): {
         token: data.token,
         dismiss: () => {
           dismissSpendAlert(key)
-          setDismissals((n) => n + 1)
+          dismiss(key)
         },
       }
     }
@@ -107,24 +117,24 @@ export function useAlerts(): {
 
   const perAgentSpend: PerAgentSpendAlert[] = []
   if (data) {
-    const agents = data.agents ?? []
-    for (const agent of agents) {
-      const agentThreshold = perAgentThresholds[agent.agent]
+    const agents = (data as SpendSummary & { by_agent?: AgentSpendRow[] }).by_agent ?? []
+    for (const { agent, total_spent } of agents) {
+      if (agent === null) continue
+      const agentThreshold = perAgentThresholds[agent]
       if (agentThreshold === undefined || agentThreshold === null) continue // not set, or turned off
-      if (!perAgentSpendThresholdReached(agent.total_spent, agentThreshold)) continue
-      const key = perAgentSpendDismissalKey(data.period_start, agent.agent, agentThreshold)
-      if (isPerAgentSpendAlertDismissed(key)) continue
+      // Agents share one daily cap, so each is measured against that.
+      if (!agentSpendThresholdReached(total_spent, data.cap, agentThreshold)) continue
+      const key = agentSpendDismissalKey(data.period_start, agent, agentThreshold)
+      if (dismissed.includes(key)) continue
       perAgentSpend.push({
-        agent: agent.agent,
-        percent: percentOfCap(agent.total_spent, agent.cap) ?? agentThreshold,
+        agent,
+        percent: percentOfCap(total_spent, data.cap) ?? agentThreshold,
         threshold: agentThreshold,
-        spent: agent.total_spent,
-        cap: agent.cap,
+        spent: total_spent,
+        cap: data.cap,
         token: data.token,
-        dismiss: () => {
-          dismissPerAgentSpendAlert(key)
-          setDismissals((n) => n + 1)
-        },
+        // Until a reload: storage has room for one dismissal, and that belongs to the alert above.
+        dismiss: () => dismiss(key),
       })
     }
   }
