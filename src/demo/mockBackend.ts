@@ -13,10 +13,12 @@ import Decimal from 'decimal.js'
 import { ApiError } from '../api/client'
 import type {
   AllowlistEntry,
+  BackendRejectionReason,
   DestinationSpend,
   PaymentStatus,
+  PolicyPreviewRequest,
+  PolicyPreviewResponse,
   PolicyState,
-  RejectionReason,
   SpendSummary,
   StatsBucket,
   StatsResponse,
@@ -36,7 +38,7 @@ const DEST = {
   unknown: 'GBIUNIILM7UWHF6UAJIOSKTNDFQAGLXAPBQJ37N5TPJKPX5FH675OYKE',
 }
 
-const REJECTION_DETAIL: Record<RejectionReason, string> = {
+const REJECTION_DETAIL: Record<BackendRejectionReason, string> = {
   destination_not_allowlisted: 'Destination is not on the allowlist.',
   per_call_max_exceeded: 'Amount exceeds the per-call maximum.',
   daily_cap_exceeded: 'Exceeds remaining daily budget.',
@@ -60,7 +62,7 @@ interface Seed {
   at: number
   dest: keyof typeof DEST
   amount: string
-  reason?: RejectionReason
+  reason?: BackendRejectionReason
   /** An x402 payment: approved, settled by the API's facilitator, so no payment hash. */
   x402?: true
 }
@@ -119,7 +121,7 @@ function seedTransactions(now: Date): TransactionOut[] {
       agent: AGENT,
       destination: DEST[seed.dest],
       token: TOKEN,
-      amount: Number(xlm(seed.amount)),
+      amount: xlm(seed.amount),
       status,
       rejection_reason: seed.reason ?? null,
       detail: seed.reason ? REJECTION_DETAIL[seed.reason] : seed.x402 ? X402_DETAIL : null,
@@ -127,6 +129,7 @@ function seedTransactions(now: Date): TransactionOut[] {
       contract_tx_hash: seed.reason ? null : `demoauth${String(i + 1).padStart(4, '0')}`,
       source: 'relay' as const,
       created_at: new Date(dayStart + Math.floor(span * seed.at)).toISOString(),
+      resource_url: null,
     }
   }).sort((a, b) => b.created_at.localeCompare(a.created_at))
 }
@@ -186,9 +189,9 @@ function summary(s: DemoState, now: Date): SpendSummary {
     period_start: start.toISOString(),
     period_end: new Date(start.getTime() + DAY_MS).toISOString(),
     token: TOKEN,
-    total_spent: spent.toNumber(),
-    cap: cap.toNumber(),
-    remaining: remaining.toNumber(),
+    total_spent: spent.toFixed(0),
+    cap: cap.toFixed(0),
+    remaining: remaining.toFixed(0),
   }
 }
 
@@ -238,15 +241,15 @@ function stats(s: DemoState, query: URLSearchParams): StatsResponse {
   }
 
   const by_destination: DestinationSpend[] = [...byDest.entries()]
-    .map(([destination, v]) => ({ destination, total_spent: v.total.toNumber(), payment_count: v.count }))
-    .sort((a, b) => b.total_spent - a.total_spent)
+    .map(([destination, v]) => ({ destination, total_spent: v.total.toFixed(0), payment_count: v.count }))
+    .sort((a, b) => new Decimal(b.total_spent).comparedTo(new Decimal(a.total_spent)) ?? 0)
   const over_time: StatsBucket[] = [...buckets.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([period_start, v]) => ({
       period_start,
       approved_count: v.approved,
       rejected_count: v.rejected,
-      approved_amount: v.amount.toNumber(),
+      approved_amount: v.amount.toFixed(0),
     }))
   return { by_destination, over_time }
 }
@@ -283,8 +286,30 @@ function applyPolicyWrite(s: DemoState, path: string, body: Record<string, unkno
     case '/policy/kill-switch':
       p.kill_switch_active = Boolean(body.active)
       return envelope('set_kill_switch')
+    case '/policy/ownership/transfer':
+      return envelope('transfer_ownership')
+    case '/policy/ownership/accept':
+      return envelope('accept_ownership')
     default:
       throw new ApiError(400, `Demo mode doesn't support ${path}.`)
+  }
+}
+
+function previewPolicySpend(s: DemoState, request: PolicyPreviewRequest, now: Date): PolicyPreviewResponse {
+  if (!/^[1-9]\d*$/.test(request.amount)) throw new ApiError(422, 'Preview amount must be a positive smallest-unit integer.')
+
+  const spend = spendToday(s, now)
+  let reason: RejectionReason | null = null
+  if (!s.policy.agents.includes(request.agent)) reason = 'chain_authorization_denied'
+  else if (s.policy.kill_switch_active) reason = 'kill_switch_active'
+  else if (!s.policy.allowlist.some((entry) => entry.destination === request.destination)) reason = 'destination_not_allowlisted'
+  else if (new Decimal(request.amount).greaterThan(s.policy.per_call_max)) reason = 'per_call_max_exceeded'
+  else if (spend.spent.plus(request.amount).greaterThan(spend.cap)) reason = 'daily_cap_exceeded'
+
+  return {
+    outcome: reason ? 'blocked' : 'allowed',
+    reason,
+    message: reason ? REJECTION_DETAIL[reason] : null,
   }
 }
 
@@ -299,6 +324,12 @@ export async function demoRequest<T>(path: string, init?: RequestInit): Promise<
   const url = new URL(path, 'http://demo.invalid')
   const method = (init?.method ?? 'GET').toUpperCase()
   const route = url.pathname
+
+  if (method === 'POST' && route === '/policy/preview') {
+    const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as PolicyPreviewRequest) : null
+    if (!body) throw new ApiError(422, 'Preview request body is required.')
+    return previewPolicySpend(s, body, now) as T
+  }
 
   if (method === 'POST' && route.startsWith('/policy/')) {
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {}

@@ -1,3 +1,4 @@
+import Decimal from 'decimal.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   formatMoney,
@@ -10,6 +11,20 @@ import {
   toSmallestUnit,
   UnknownTokenDecimalsError,
 } from './decimal'
+
+describe('MONEY.md examples', () => {
+  it('converts between XLM smallest units and display amounts', () => {
+    expect(toDisplayAmount('1250000000', 'native')).toBe('125')
+    expect(toSmallestUnit('12.5', 'native')).toBe('125000000')
+    expect(formatMoney('1250000000', 'native')).toBe('125 XLM')
+  })
+
+  it('uses decimal strings to retain exact arithmetic and JSON integer digits', () => {
+    expect(new Decimal('0.1').plus('0.2').toString()).toBe('0.3')
+    expect(JSON.parse('{"amount":9007199254740993}').amount).toBe(9007199254740992)
+    expect(new Decimal('9007199254740993').toString()).toBe('9007199254740993')
+  })
+})
 
 describe('toDisplayAmount / toSmallestUnit (native XLM, 7 decimals)', () => {
   it('round-trips whole and fractional amounts exactly', () => {
@@ -34,6 +49,13 @@ describe('toDisplayAmount / toSmallestUnit (native XLM, 7 decimals)', () => {
 describe('formatMoney', () => {
   it('always includes the token symbol', () => {
     expect(formatMoney('1250000000', 'native')).toBe('125 XLM')
+  })
+
+  it('formats large and fractional amounts with locale grouping without floats', () => {
+    // 12,345.0000001 XLM in stroops
+    expect(formatMoney('123450000001', 'native', 'en-US')).toBe('12,345.0000001 XLM')
+    expect(formatMoney('123450000001', 'native', 'de-DE')).toBe('12.345,0000001 XLM')
+    expect(formatMoney('123450000001', 'native', 'fr-FR')).toBe('12\u202f345,0000001 XLM')
   })
 })
 
@@ -110,6 +132,11 @@ describe('zero-decimal tokens', () => {
     expect(d.toDisplayAmount('42', WHOLE)).toBe('42')
     expect(d.toSmallestUnit('42', WHOLE)).toBe('42')
     expect(d.formatMoney('42', WHOLE)).toBe('42 CAWH…AAAA')
+  })
+
+  it('formats zero without producing NaN', async () => {
+    const d = await load()
+    expect(d.formatMoney('0', WHOLE)).toBe('0 CAWH…AAAA')
   })
 
   it('rejects any fractional amount', async () => {
