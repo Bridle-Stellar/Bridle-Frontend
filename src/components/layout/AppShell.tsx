@@ -9,6 +9,7 @@ import { AlertBanners } from './AlertBanners'
 import { BackendStatusChip } from './BackendStatusChip'
 import { NetworkChip } from './NetworkChip'
 import { WalletNotices } from './WalletNotices'
+import { KeyboardShortcutsDialog } from '../common/KeyboardShortcutsDialog'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', end: true },
