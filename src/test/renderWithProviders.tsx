@@ -11,6 +11,7 @@ export const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015'
 export function connectedWallet(overrides: Partial<WalletContextValue> = {}): WalletContextValue {
   return {
     status: 'connected',
+    isViewer: false,
     address: TEST_OWNER,
     network: 'TESTNET',
     networkPassphrase: TESTNET_PASSPHRASE,
@@ -19,12 +20,24 @@ export function connectedWallet(overrides: Partial<WalletContextValue> = {}): Wa
     notice: null,
     dismissNotice: vi.fn(),
     connect: vi.fn().mockResolvedValue(undefined),
+    enterViewerMode: vi.fn(),
     disconnect: vi.fn(),
     ...overrides,
   }
 }
 
-/** Renders with a fresh React Query client (no retries), a memory data router (so useBlocker works), and a fixed wallet state — no Freighter involved. */
+export function viewerWallet(overrides: Partial<WalletContextValue> = {}): WalletContextValue {
+  return connectedWallet({
+    status: 'viewer',
+    isViewer: true,
+    address: null,
+    network: null,
+    networkPassphrase: null,
+    ...overrides,
+  })
+}
+
+/** Renders with a fresh React Query client (no retries), a memory router, and a fixed wallet state — no Freighter involved. */
 export function renderWithProviders(ui: ReactElement, { wallet = connectedWallet(), route = '/' }: { wallet?: WalletContextValue; route?: string } = {}) {
   const router = createMemoryRouter([{ path: '*', element: ui }], { initialEntries: [route] })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
