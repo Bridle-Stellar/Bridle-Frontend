@@ -5,7 +5,7 @@ import { LastRejectionCard } from '../components/overview/LastRejectionCard'
 import { RecentActivityList } from '../components/overview/RecentActivityList'
 import { SpendProgressCard } from '../components/overview/SpendProgressCard'
 import { ErrorState } from '../components/common/ErrorState'
-import { LoadingState } from '../components/common/LoadingState'
+import { CardSkeleton, ListSkeleton } from '../components/common/Skeleton'
 import { useOptionalWallet } from '../context/walletState'
 import { useAgentSpendToday } from '../hooks/useAgentSpendToday'
 import { useLastRejection } from '../hooks/useLastRejection'
@@ -15,6 +15,9 @@ import { useTranslation } from '../hooks/useTranslation'
 import { useRecentTransactions } from '../hooks/useTransactions'
 import { spendByAgent } from '../lib/agentSpend'
 import { describeError } from '../lib/userMessage'
+
+// Matches SpendProgressCard: headline amount, progress bar, remaining line.
+const SPENDING_LINES = ['h-8 w-1/2', 'h-2 w-full', 'h-5 w-1/3']
 
 export function OverviewPage() {
   const wallet = useOptionalWallet()

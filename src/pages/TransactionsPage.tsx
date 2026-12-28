@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ErrorState } from '../components/common/ErrorState'
-import { LoadingState } from '../components/common/LoadingState'
+import { CardSkeleton, TransactionTableSkeleton } from '../components/common/Skeleton'
 import { ExportCsvButton } from '../components/transactions/ExportCsvButton'
 import { SpendOverTimeChart } from '../components/transactions/SpendOverTimeChart'
 import { TransactionFilters, type FilterState } from '../components/transactions/TransactionFilters'
@@ -49,7 +49,7 @@ export function TransactionsPage() {
       </div>
 
       {stats.isLoading ? (
-        <LoadingState label="Loading chart…" />
+        <CardSkeleton title="Spend over time (approved)" label="Loading chart…" lines={['h-64 w-full']} />
       ) : stats.isError ? (
         <ErrorState message="Couldn't load the spend chart." onRetry={() => stats.refetch()} />
       ) : (
@@ -59,7 +59,7 @@ export function TransactionsPage() {
       <TransactionFilters value={filters} onChange={handleFiltersChange} />
 
       {transactions.isLoading ? (
-        <LoadingState label="Loading transactions…" />
+        <TransactionTableSkeleton label="Loading transactions…" />
       ) : transactions.isError ? (
         <ErrorState message={describeError(transactions.error)} onRetry={() => transactions.refetch()} />
       ) : (
