@@ -1,7 +1,8 @@
-import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useWallet } from '../../context/walletState'
 import { DEMO_MODE } from '../../demo/demoMode'
+import { focusRegion, MAIN_CONTENT_ID } from '../../lib/focus'
 import { shortenAddress } from '../../lib/format'
 import { ErrorBoundary } from '../common/ErrorBoundary'
 import { AlertBanners } from './AlertBanners'
@@ -23,6 +24,17 @@ export interface AppShellProps {
 
 export function AppShell({ contractId, contractVersion }: AppShellProps = {}) {
   const { address, networkPassphrase, disconnect } = useWallet()
+  const { pathname } = useLocation()
+  const previousPath = useRef(pathname)
+
+  // A link inside a page ("View all", "Set up policy") is gone after the page
+  // changes. Only then move focus; nav links and autofocused fields keep it.
+  useEffect(() => {
+    if (previousPath.current === pathname) return
+    previousPath.current = pathname
+    if (document.activeElement === document.body) focusRegion()
+  }, [pathname])
+
   const [copied, setCopied] = useState(false)
 
   const showContractInfo = !DEMO_MODE && Boolean(contractId)
@@ -40,7 +52,17 @@ export function AppShell({ contractId, contractVersion }: AppShellProps = {}) {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="relative min-h-screen">
+      <a
+        href={`#${MAIN_CONTENT_ID}`}
+        onClick={(event) => {
+          event.preventDefault()
+          focusRegion()
+        }}
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-paper focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-accent"
+      >
+        Skip to content
+      </a>
       <header className="border-b border-border bg-paper">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-6">
@@ -76,7 +98,7 @@ export function AppShell({ contractId, contractVersion }: AppShellProps = {}) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="mx-auto max-w-5xl px-4 py-6">
         {!isViewer && <WalletNotices />}
         <AlertBanners />
         {/* Keyed by path so navigating away from a crashed page clears the error.
