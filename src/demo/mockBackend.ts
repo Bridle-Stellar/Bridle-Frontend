@@ -127,6 +127,7 @@ function seedTransactions(now: Date): TransactionOut[] {
       contract_tx_hash: seed.reason ? null : `demoauth${String(i + 1).padStart(4, '0')}`,
       source: 'relay' as const,
       created_at: new Date(dayStart + Math.floor(span * seed.at)).toISOString(),
+      resource_url: null,
     }
   }).sort((a, b) => b.created_at.localeCompare(a.created_at))
 }
@@ -283,6 +284,10 @@ function applyPolicyWrite(s: DemoState, path: string, body: Record<string, unkno
     case '/policy/kill-switch':
       p.kill_switch_active = Boolean(body.active)
       return envelope('set_kill_switch')
+    case '/policy/ownership/transfer':
+      return envelope('transfer_ownership')
+    case '/policy/ownership/accept':
+      return envelope('accept_ownership')
     default:
       throw new ApiError(400, `Demo mode doesn't support ${path}.`)
   }
