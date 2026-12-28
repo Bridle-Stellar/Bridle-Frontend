@@ -8,7 +8,8 @@ stricter than in a typical React app.
 
 By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 To report a security problem, follow [SECURITY.md](SECURITY.md) instead of
-opening a public issue.
+opening a public issue. For demo deployments and versioned releases, see
+[docs/RELEASING.md](docs/RELEASING.md).
 
 ## Setup
 
