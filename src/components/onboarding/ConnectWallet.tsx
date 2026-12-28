@@ -1,9 +1,10 @@
 import { useWallet } from '../../context/walletState'
 import { DEMO_MODE } from '../../demo/demoMode'
+import { ExternalLink } from '../common/ExternalLink'
 import { NetworkChip } from '../layout/NetworkChip'
 
 export function ConnectWallet() {
-  const { status, error, connect } = useWallet()
+  const { status, error, connect, enterViewerMode } = useWallet()
 
   return (
     <div className="mx-auto mt-24 max-w-sm text-center">
@@ -25,14 +26,12 @@ export function ConnectWallet() {
         <div className="mt-6 rounded-lg border border-warning bg-warning-soft p-4 text-sm">
           <p className="font-medium text-ink">Freighter isn't installed</p>
           <p className="mt-1 text-ink-muted">Bridle uses the Freighter wallet extension to sign policy changes with your own key.</p>
-          <a
+          <ExternalLink
             href="https://www.freighter.app/"
-            target="_blank"
-            rel="noreferrer"
             className="mt-3 inline-block font-medium text-accent hover:text-accent-hover"
           >
             Install Freighter →
-          </a>
+          </ExternalLink>
         </div>
       ) : (
         <button
@@ -44,6 +43,16 @@ export function ConnectWallet() {
           {status === 'connecting' ? 'Connecting…' : DEMO_MODE ? 'Open demo dashboard' : 'Connect Freighter'}
         </button>
       )}
+      <button
+        type="button"
+        onClick={enterViewerMode}
+        className="mt-3 w-full rounded-md border border-border bg-paper px-4 py-2 text-sm font-medium text-ink hover:bg-paper-muted"
+      >
+        {DEMO_MODE ? 'Open read-only demo view' : 'View read-only (no wallet)'}
+      </button>
+      <p className="mt-2 text-xs text-ink-muted">
+        For accountants and auditors — inspect spend, history, and policy without connecting a wallet.
+      </p>
       {error && <p className="mt-3 text-sm text-blocked">{error}</p>}
     </div>
   )

@@ -11,7 +11,8 @@ describe('MoneyAmount', () => {
 
   it('renders an unknown token in raw units with a visible badge', () => {
     render(<MoneyAmount amount={125_000_000} token="CAUNKNOWNTOKENAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" />)
-    expect(screen.getByText(/125000000 raw units of CAUN…AAAA/)).toBeInTheDocument()
+    expect(screen.getByText('125000000 raw units of CAUN…AAAA')).toBeInTheDocument()
     expect(screen.getByText('Unknown token, decimals unverified')).toBeInTheDocument()
+    expect(screen.queryByText(/NaN/)).not.toBeInTheDocument()
   })
 })

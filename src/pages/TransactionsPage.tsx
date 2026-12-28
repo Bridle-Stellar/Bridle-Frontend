@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ErrorState } from '../components/common/ErrorState'
-import { LoadingState } from '../components/common/LoadingState'
+import { CardSkeleton, TransactionTableSkeleton } from '../components/common/Skeleton'
 import { ExportCsvButton } from '../components/transactions/ExportCsvButton'
 import { SpendOverTimeChart } from '../components/transactions/SpendOverTimeChart'
 import { CHART_RANGES, RANGE_DAYS, type ChartRange } from '../components/transactions/chartRange'
@@ -9,65 +9,48 @@ import { TransactionFilters, type FilterState } from '../components/transactions
 import { TransactionTable } from '../components/transactions/TransactionTable'
 import { useStats } from '../hooks/useStats'
 import { useTransactions } from '../hooks/useTransactions'
+import { isX402Payment } from '../lib/x402'
 import { describeError } from '../lib/userMessage'
+import { filtersToSearchParams, parseTransactionFilters } from '../lib/transactionFilters'
 
 const PAGE_SIZE = 20
-const DEFAULT_RANGE: ChartRange = '30d'
-
-/** Returns the ISO date string for `days` days before now (at the start of that UTC day). */
-function daysAgoISO(days: number): string {
-  const d = new Date()
-  d.setUTCDate(d.getUTCDate() - days)
-  d.setUTCHours(0, 0, 0, 0)
-  return d.toISOString()
-}
-
-function isChartRange(value: string | null): value is ChartRange {
-  return CHART_RANGES.includes(value as ChartRange)
-}
+const X402_PARAM = 'x402'
 
 export function TransactionsPage() {
-  const [filters, setFilters] = useState<FilterState>({})
-  const [offset, setOffset] = useState(0)
   const [searchParams, setSearchParams] = useSearchParams()
-
-  const rawRange = searchParams.get('chart_range')
-  const chartRange: ChartRange = isChartRange(rawRange) ? rawRange : DEFAULT_RANGE
-
-  function handleRangeChange(next: ChartRange) {
-    setSearchParams(
-      (prev) => {
-        const updated = new URLSearchParams(prev)
-        updated.set('chart_range', next)
-        return updated
-      },
-      { replace: true },
-    )
-  }
-
-  const params = useMemo(() => ({ ...filters, limit: PAGE_SIZE, offset }), [filters, offset])
+ 
+  const { filters, offset } = parseTransactionFilters(searchParams)  
+  const { x402, ...apiFilters } = filters
+  const params = useMemo(() => ({ ...apiFilters, limit: PAGE_SIZE, offset }), [apiFilters, offset])
   const transactions = useTransactions(params)
-
-  const chartStartDate = filters.start_date ?? daysAgoISO(RANGE_DAYS[chartRange])
-  const chartEndDate = filters.end_date
-  const stats = useStats({ start_date: chartStartDate, end_date: chartEndDate, bucket: 'day' })
+  const stats = useStats({ start_date: apiFilters.start_date, end_date: apiFilters.end_date, bucket: 'day' })
 
   function handleFiltersChange(next: FilterState) {
-    setFilters(next)
-    setOffset(0)
+    setSearchParams(filtersToSearchParams(next, 0))
+  }
+
+  function handlePageChange(nextOffset: number) {
+    setSearchParams(filtersToSearchParams(filters, nextOffset))
   }
 
   const token = transactions.data?.items[0]?.token ?? 'native'
+
+  const page = useMemo(() => {
+    const data = transactions.data
+    if (!data || !x402) return data
+    const items = data.items.filter(isX402Payment)
+    return { ...data, items, total: items.length, offset: 0 }
+  }, [transactions.data, x402])
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h1 className="text-lg font-semibold text-ink">Transaction history</h1>
-        <ExportCsvButton filters={filters} />
+        <ExportCsvButton filters={apiFilters} />
       </div>
 
       {stats.isLoading ? (
-        <LoadingState label="Loading chart…" />
+        <CardSkeleton title="Spend over time (approved)" label="Loading chart…" lines={['h-64 w-full']} />
       ) : stats.isError ? (
         <ErrorState message="Couldn't load the spend chart." onRetry={() => stats.refetch()} />
       ) : (
@@ -84,11 +67,11 @@ export function TransactionsPage() {
       <TransactionFilters value={filters} onChange={handleFiltersChange} />
 
       {transactions.isLoading ? (
-        <LoadingState label="Loading transactions…" />
+        <TransactionTableSkeleton label="Loading transactions…" />
       ) : transactions.isError ? (
         <ErrorState message={describeError(transactions.error)} onRetry={() => transactions.refetch()} />
       ) : (
-        transactions.data && <TransactionTable page={transactions.data} onPageChange={setOffset} />
+        page && <TransactionTable page={page} onPageChange={handlePageChange} />
       )}
     </div>
   )
