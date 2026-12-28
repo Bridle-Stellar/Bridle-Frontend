@@ -19,6 +19,9 @@ export function LastRejectionCard({ transaction }: { transaction: TransactionOut
     )
   }
 
+  const description = getRejectionDescription(transaction.rejection_reason)
+  const hasFixShortcut = fixShortcutFor(transaction) !== null
+
   return (
     <Card title={t('lastRejection.title')} className="border-warning">
       <p className="text-sm font-medium text-ink">{describeRejection(transaction.rejection_reason)}</p>
@@ -38,6 +41,11 @@ export function LastRejectionCard({ transaction }: { transaction: TransactionOut
         })}
       </p>
       <FixShortcutLink transaction={transaction} className="mt-3 inline-block text-sm" />
+      {!hasFixShortcut && description.linkTo && (
+        <Link to={description.linkTo} className="mt-3 inline-block text-sm font-medium text-accent hover:text-accent-hover">
+          Review policy →
+        </Link>
+      )}
     </Card>
   )
 }
