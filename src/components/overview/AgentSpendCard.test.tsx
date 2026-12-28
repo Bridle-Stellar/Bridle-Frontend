@@ -1,92 +1,112 @@
-import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
-import { AGENT } from '../../test/fixtures'
-import { AgentSpendCard } from './AgentSpendCard'
 
-const OTHER = 'GCXYNOH5B62Y4LBWCMWZKFJN62NGAIUHMEQTSOKVBR6OTU3GFL7SHJJ7'
+import { describe, expect, it } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import { AgentSpendCard } from './AgentSpendCard'
+import { renderWithProviders } from '../../test/renderWithProviders'
+import { AGENT } from '../../test/fixtures'
 
 describe('AgentSpendCard', () => {
-  it('renders range selector and calls onRangeChange when a range is chosen', async () => {
-    const user = userEvent.setup()
-    const onRangeChange = vi.fn()
-    render(
-      <AgentSpendCard
-        rows={[{ agent: AGENT, total: '400000000', paymentCount: 2 }]}
-        token="native"
-        cap="1000000000"
-        truncated={false}
-        countedPayments={2}
-        totalPayments={2}
-        range="today"
-        onRangeChange={onRangeChange}
-      />,
-    )
+  const defaultProps = {
+    rows: [],
+    token: 'native',
+    cap: '1000000000',
+    truncated: false,
+    countedPayments: 0,
+    totalPayments: 0,
+  }
 
-    expect(screen.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: '7 days' })).toHaveAttribute('aria-pressed', 'false')
+  it('renders the card heading and shared daily cap', () => {
+    renderWithProviders(<AgentSpendCard {...defaultProps} />)
 
-    await user.click(screen.getByRole('button', { name: '7 days' }))
-    expect(onRangeChange).toHaveBeenCalledWith('7d')
+    expect(
+      screen.getByRole('heading', { name: 'Spent today, by agent' }),
+    ).toBeInTheDocument()
+
+    expect(screen.getByText(/All agents share one daily cap/)).toBeInTheDocument()
+    expect(screen.getByText('100 XLM')).toBeInTheDocument()
   })
 
-  it('shows range total and share of total for multi-day ranges', () => {
-    render(
+  it('shows an empty state when there are no agents', () => {
+    renderWithProviders(<AgentSpendCard {...defaultProps} />)
+
+    expect(screen.getByText('No agents registered.')).toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
+
+  it('shows each agent spend figure and payment count', () => {
+    renderWithProviders(
       <AgentSpendCard
+        {...defaultProps}
         rows={[
-          { agent: AGENT, total: '750000000', paymentCount: 3 },
-          { agent: OTHER, total: '250000000', paymentCount: 1 },
+          { agent: AGENT, total: '250000000', paymentCount: 2 },
+          { agent: null, total: '125000000', paymentCount: 1 },
         ]}
-        token="native"
-        cap="1000000000"
-        truncated={false}
-        countedPayments={0}
-        totalPayments={0}
-        range="7d"
-        rangeTotal="1000000000"
       />,
     )
 
-    expect(screen.getByRole('heading', { name: 'Spent in last 7 days, by agent' })).toBeInTheDocument()
-    expect(screen.getByText(/Total spent in this range:/)).toHaveTextContent('Total spent in this range: 100 XLM.')
-    expect(screen.getByText('75% of total')).toBeInTheDocument()
-    expect(screen.getByText('25% of total')).toBeInTheDocument()
+    const list = screen.getByRole('list')
+    const items = within(list).getAllByRole('listitem')
+
+    expect(items).toHaveLength(2)
+    expect(within(items[0]).getByText('25 XLM')).toBeInTheDocument()
+    expect(within(items[0]).getByText('2 payments')).toBeInTheDocument()
+
+    expect(within(items[1]).getByText('1.25 XLM')).toBeInTheDocument()
+    expect(within(items[1]).getByText('1 payment')).toBeInTheDocument()
+    expect(within(items[1]).getByText('Not attributed to an agent')).toBeInTheDocument()
   })
 
-  it('renders loading and error states with retry', async () => {
-    const user = userEvent.setup()
-    const onRetry = vi.fn()
-    const { rerender } = render(
+  it('shows the correct percentage of the shared cap for each agent', () => {
+    renderWithProviders(
       <AgentSpendCard
-        rows={[]}
-        token="native"
-        cap="1000000000"
-        truncated={false}
-        countedPayments={0}
-        totalPayments={0}
-        range="30d"
-        isLoading
+        {...defaultProps}
+        rows={[
+          { agent: AGENT, total: '250000000', paymentCount: 2 },
+          { agent: null, total: '125000000', paymentCount: 1 },
+        ]}
       />,
     )
 
-    expect(screen.getByText('Adding up spend by agent…')).toBeInTheDocument()
+    expect(screen.getByText('25% of cap')).toBeInTheDocument()
+    expect(screen.getByText('13% of cap')).toBeInTheDocument()
+  })
 
-    rerender(
+  it('does not show a percentage when the daily cap is zero', () => {
+    renderWithProviders(
       <AgentSpendCard
-        rows={[]}
-        token="native"
-        cap="1000000000"
-        truncated={false}
-        countedPayments={0}
-        totalPayments={0}
-        range="30d"
-        error={new TypeError('Failed to fetch')}
-        onRetry={onRetry}
+        {...defaultProps}
+        cap="0"
+        rows={[{ agent: AGENT, total: '250000000', paymentCount: 1 }]}
       />,
     )
 
-    expect(screen.getByText("Can't reach Bridle right now")).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(onRetry).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText(/of cap/)).not.toBeInTheDocument()
+  })
+
+  it('shows a note when the payment list is truncated', () => {
+    renderWithProviders(
+      <AgentSpendCard
+        {...defaultProps}
+        truncated
+        countedPayments={200}
+        totalPayments={250}
+        rows={[{ agent: AGENT, total: '250000000', paymentCount: 2 }]}
+      />,
+    )
+
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Counted from the 200 most recent of 250 approved payments today',
+    )
+  })
+
+  it('does not show the truncation note when all payments are counted', () => {
+    renderWithProviders(
+      <AgentSpendCard
+        {...defaultProps}
+        rows={[{ agent: AGENT, total: '250000000', paymentCount: 2 }]}
+      />,
+    )
+
+    expect(screen.queryByRole('note')).not.toBeInTheDocument()
   })
 })

@@ -13,7 +13,11 @@ describe('ConnectWallet', () => {
   it('explains a missing Freighter with an install link instead of a dead button', () => {
     renderWithProviders(<ConnectWallet />, { wallet: connectedWallet({ status: 'not-installed', address: null }) })
     expect(screen.getByText("Freighter isn't installed")).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Install Freighter →' })).toHaveAttribute('href', 'https://www.freighter.app/')
+    const installLink = screen.getByRole('link', { name: 'Install Freighter →' })
+    expect(installLink).toHaveAttribute('href', 'https://www.freighter.app/')
+    expect(installLink).toHaveAttribute('target', '_blank')
+    expect(installLink).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(installLink).toHaveAttribute('referrerpolicy', 'no-referrer')
     expect(screen.queryByRole('button', { name: 'Connect Freighter' })).not.toBeInTheDocument()
   })
 
