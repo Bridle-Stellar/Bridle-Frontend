@@ -7,10 +7,18 @@ interface ConfirmDialogProps {
   open: boolean
   title: string
   description?: ReactNode
+  /**
+   * Plain-language sentences summarising every change being confirmed.
+   * Rendered as a labelled list above the technical diff so the dialog's
+   * accessible description includes them.
+   */
+  summary?: readonly string[]
   confirmLabel?: string
   cancelLabel?: string
   /** 'danger' is reserved for the kill switch and other hard-stop actions — see README "Accessibility and trust signals". */
   tone?: 'default' | 'danger'
+  /** False for dialogs that don't precede a signature (e.g. discarding edits): hides the network line and mismatch block. Default true. */
+  signing?: boolean
   busy?: boolean
   busyLabel?: string
   errorMessage?: string | null
@@ -38,9 +46,11 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
 function DialogPanel({
   title,
   description,
+  summary,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   tone = 'default',
+  signing = true,
   busy = false,
   busyLabel = 'Working…',
   errorMessage,
@@ -50,11 +60,16 @@ function DialogPanel({
 }: ConfirmDialogProps) {
   const titleId = useId()
   const descriptionId = useId()
+  const summaryId = useId()
+  const summaryItems = summary?.filter((line) => line.trim().length > 0) ?? []
+  const describedBy = [description ? descriptionId : null, summaryItems.length > 0 ? summaryId : null]
+    .filter((id): id is string => id !== null)
+    .join(' ')
   // Every confirm step in this app precedes an owner signature, so it names
   // the network and refuses to continue if Freighter is on another one.
   // (Outside a WalletProvider — isolated component tests — there is no wallet to check.)
   const wallet = useOptionalWallet()
-  const networkMismatch = wallet !== null && !isExpectedNetwork(wallet.networkPassphrase)
+  const networkMismatch = signing && wallet !== null && !isExpectedNetwork(wallet.networkPassphrase)
   const panelRef = useRef<HTMLDivElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
 
@@ -98,7 +113,7 @@ function DialogPanel({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-describedby={describedBy || undefined}
         aria-busy={busy || undefined}
         className="w-full max-w-md rounded-xl border border-border bg-paper p-6 shadow-xl"
       >
@@ -110,8 +125,18 @@ function DialogPanel({
             {description}
           </p>
         )}
+        {summaryItems.length > 0 && (
+          <div id={summaryId} className="mt-4 rounded-md bg-paper-muted px-3 py-2">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Summary of changes</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-ink">
+              {summaryItems.map((line, index) => (
+                <li key={`${index}-${line}`}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {children && <div className="mt-4">{children}</div>}
-        {wallet && (
+        {signing && wallet && (
           <p className="mt-4 flex items-center justify-between gap-3 rounded-md bg-paper-muted px-3 py-2 text-sm">
             <span className="text-ink-muted">Signs on network</span>
             <span className="font-semibold text-ink">{EXPECTED_NETWORK_NAME}</span>
