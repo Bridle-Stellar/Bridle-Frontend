@@ -2,12 +2,20 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 
 // Accessibility checks (axe-core) for every screen of the production demo
-// build, in both colour schemes (contrast differs between them). Fails on
-// any serious or critical violation. Set A11Y_REPORT_ONLY=1 to log counts
+// build, in both colour schemes (light and dark) and high-contrast
+// (forced-colors) rendering. Fails on any serious or critical violation
+// (including WCAG AA color-contrast). Set A11Y_REPORT_ONLY=1 to log counts
 // without failing (used to record the before/after numbers in PRs).
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const BLOCKING = new Set(['serious', 'critical'])
+
+const THEMES = [
+  { name: 'light mode', colorScheme: 'light' as const, forcedColors: 'none' as const },
+  { name: 'dark mode', colorScheme: 'dark' as const, forcedColors: 'none' as const },
+  { name: 'light high-contrast mode', colorScheme: 'light' as const, forcedColors: 'active' as const },
+  { name: 'dark high-contrast mode', colorScheme: 'dark' as const, forcedColors: 'active' as const },
+]
 
 async function scan(page: Page, testInfo: TestInfo, label: string) {
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
@@ -18,24 +26,44 @@ async function scan(page: Page, testInfo: TestInfo, label: string) {
     targets: v.nodes.slice(0, 5).map((n) => `${n.target.join(' ')} :: ${(n.any[0]?.message ?? '').slice(0, 140)}`),
   }))
   const blocking = summary.filter((v) => v.impact && BLOCKING.has(v.impact))
-  const scheme = (await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches)) ? 'dark' : 'light'
+  const theme = await page.evaluate(() => {
+    const scheme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    const hc = matchMedia('(forced-colors: active)').matches ? '+forced-colors' : ''
+    return `${scheme}${hc}`
+  })
   console.log(
-    `[a11y] ${scheme} ${label}: ${results.violations.length} violation rule(s), ${blocking.length} serious/critical` +
+    `[a11y] ${theme} ${label}: ${results.violations.length} violation rule(s), ${blocking.length} serious/critical` +
       (summary.length ? `\n${JSON.stringify(summary, null, 2)}` : ''),
   )
-  await testInfo.attach(`axe-${label}`, { body: JSON.stringify(results.violations, null, 2), contentType: 'application/json' })
+  await testInfo.attach(`axe-${theme}-${label}`, {
+    body: JSON.stringify(results.violations, null, 2),
+    contentType: 'application/json',
+  })
   if (!process.env.A11Y_REPORT_ONLY) {
-    expect(blocking, `serious/critical axe violations on "${label}"`).toEqual([])
+    expect(blocking, `serious/critical axe violations on "${label}" (${theme})`).toEqual([])
   }
 }
 
-for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`${colorScheme} mode`, () => {
-    test.use({ colorScheme })
+for (const { name, colorScheme, forcedColors } of THEMES) {
+  test.describe(name, () => {
+    test.use({ colorScheme, forcedColors })
 
     test('every demo screen has no serious or critical axe violations', async ({ page }, testInfo) => {
       await page.goto('/')
       await expect(page.getByRole('button', { name: 'Open demo dashboard' })).toBeVisible()
+
+      // Verify the emulated theme media queries and palette actually took effect.
+      const mediaState = await page.evaluate(() => ({
+        dark: matchMedia('(prefers-color-scheme: dark)').matches,
+        forcedColors: matchMedia('(forced-colors: active)').matches,
+        bodyBg: getComputedStyle(document.body).backgroundColor,
+      }))
+      expect(mediaState.dark).toBe(colorScheme === 'dark')
+      expect(mediaState.forcedColors).toBe(forcedColors === 'active')
+      if (forcedColors === 'none') {
+        expect(mediaState.bodyBg).toBe(colorScheme === 'dark' ? 'rgb(27, 30, 38)' : 'rgb(247, 248, 250)')
+      }
+
       await scan(page, testInfo, 'connect')
 
       await page.getByRole('button', { name: 'Open demo dashboard' }).click()
