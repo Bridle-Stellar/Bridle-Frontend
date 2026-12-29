@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from '@playwright/test'
 
+
 const PORT = 4179
 const BASE = `http://localhost:${PORT}`
 const OUT = 'docs/screenshots'
@@ -60,6 +61,15 @@ try {
   await page.getByRole('dialog').waitFor()
   await page.screenshot({ path: `${OUT}/policy-confirm.png` }) // viewport only: the dialog's backdrop is viewport-sized
   await page.getByRole('button', { name: 'Cancel' }).click()
+
+  // Unsaved policy draft, with the leave-page guard open
+  await dailyCap.fill('100')
+  await page.getByRole('textbox', { name: 'Destination label' }).fill('Draft destination')
+  await page.getByRole('link', { name: 'Transactions' }).click()
+  await page.getByRole('dialog', { name: 'Discard unsaved changes?' }).waitFor()
+  await page.screenshot({ path: `${OUT}/policy-unsaved.png` })
+  await page.getByRole('button', { name: 'Stay on page' }).click()
+  await page.getByRole('textbox', { name: 'Destination label' }).fill('')
 
   // Emergency stop on
   await page.getByRole('button', { name: 'Stop all spending' }).click()
