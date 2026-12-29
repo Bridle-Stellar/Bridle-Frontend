@@ -4,13 +4,14 @@ export const AGENT = 'GBIKNGCKV37DYFTXGEPCNWEKBYH5ZWYA5K2WB62BJGR4M5YKSENNPUIX'
 export const DEST_A = 'GA3TOQO3RYBVTUAV2HRPSSMAZTCDUUWPNDTPSLI5N3BPE5PTNXKS4WSO'
 export const DEST_B = 'GCXYNOH5B62Y4LBWCMWZKFJN62NGAIUHMEQTSOKVBR6OTU3GFL7SHJJ7'
 
+
 export function tx(overrides: Partial<TransactionOut> = {}): TransactionOut {
   return {
     id: 'tx-1',
     agent: AGENT,
     destination: DEST_A,
     token: 'native',
-    amount: 125_000_000,
+    amount: '125000000',
     status: 'approved',
     rejection_reason: null,
     detail: null,
@@ -18,6 +19,7 @@ export function tx(overrides: Partial<TransactionOut> = {}): TransactionOut {
     contract_tx_hash: null,
     source: 'relay',
     created_at: '2026-12-01T10:00:00.000Z',
+    resource_url: null,
     ...overrides,
   }
 }
@@ -27,9 +29,9 @@ export function summary(overrides: Partial<SpendSummary> = {}): SpendSummary {
     period_start: '2026-12-01T00:00:00.000Z',
     period_end: '2026-12-02T00:00:00.000Z',
     token: 'native',
-    total_spent: 550_000_000,
-    cap: 1_000_000_000,
-    remaining: 450_000_000,
+    total_spent: '550000000',
+    cap: '1000000000',
+    remaining: '450000000',
     ...overrides,
   }
 }
