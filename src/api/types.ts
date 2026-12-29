@@ -94,3 +94,16 @@ export interface ContractInfo {
   contract_id?: string
   contract_version?: string
 }
+
+export interface PolicyPreviewRequest {
+  agent: string
+  destination: string
+  /** Smallest-unit integer as a decimal string. */
+  amount: string
+}
+
+export interface PolicyPreviewResponse {
+  outcome: 'allowed' | 'blocked'
+  reason: RejectionReason | null
+  message: string | null
+}

@@ -1,4 +1,5 @@
 import { screen, waitFor } from '@testing-library/react'
+import { useLocation } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { json, mockBackend } from '../test/mockFetch'
@@ -25,6 +26,15 @@ describe('TransactionsPage', () => {
     expect(screen.getByText("This destination hasn't been approved yet, so the payment was blocked.")).toBeInTheDocument()
   })
 
+  it('shows the filter summary bar with total count and page approved spend', async () => {
+    mockBackend(routes())
+    renderWithProviders(<TransactionsPage />)
+    // routes() returns total=2; one approved tx at 125_000_000 stroops = 12.5 XLM
+    expect(await screen.findByTestId('filter-summary')).toBeInTheDocument()
+    expect(screen.getByTestId('filter-summary')).toHaveTextContent('2 transactions matched')
+    expect(screen.getByTestId('filter-summary')).toHaveTextContent('12.5 XLM')
+  })
+
   it('sends the chosen filters to the backend and resets to the first page', async () => {
     const user = userEvent.setup()
     const fetchSpy = mockBackend(routes(45))
@@ -49,6 +59,7 @@ describe('TransactionsPage', () => {
     renderWithProviders(<TransactionsPage />)
     expect(await screen.findByText('No transactions match these filters.')).toBeInTheDocument()
     expect(screen.getByText('No results')).toBeInTheDocument()
+    expect(screen.queryByTestId('filter-summary')).not.toBeInTheDocument()
   })
 })
 
@@ -65,5 +76,24 @@ describe('TransactionsPage: x402 payments', () => {
     })
     renderWithProviders(<TransactionsPage />)
     expect(await screen.findAllByText('x402 · authorized, settled by the API')).toHaveLength(1)
+  })
+})
+
+describe('TransactionsPage: URL sync', () => {
+  it('loads filters from URL and sends them to the backend', async () => {
+    const fetchSpy = mockBackend(routes(45))
+    renderWithProviders(<TransactionsPage />, { route: '/transactions?status=rejected&offset=20' })
+    await screen.findByText('21–40 of 45')
+    const urls = fetchSpy.mock.calls.map(([input]) => String(input))
+    expect(urls.some((u) => u.includes('status=rejected') && u.includes('offset=20'))).toBe(true)
+  })
+
+  it('ignores invalid URL params', async () => {
+    const fetchSpy = mockBackend(routes(2))
+    renderWithProviders(<TransactionsPage />, { route: '/transactions?status=banana&offset=-5' })
+    await screen.findByText('1–2 of 2')
+    const urls = fetchSpy.mock.calls.map(([input]) => String(input))
+    expect(urls.some((u) => u.includes('status=banana'))).toBe(false)
+    expect(urls.some((u) => u.includes('offset=-5'))).toBe(false)
   })
 })
