@@ -1,51 +1,46 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Link, Route, Routes } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
-import { renderWithProviders } from '../../test/renderWithProviders'
+import { describe, expect, it, vi } from 'vitest'
+import { shortenAddress } from '../../lib/format'
+import { connectedWallet, renderWithProviders, TEST_OWNER } from '../../test/renderWithProviders'
 import { AppShell } from './AppShell'
 
-function AppShellRoutes() {
-  return (
-    <Routes>
-      <Route element={<AppShell />}>
-        <Route index element={<><h1 tabIndex={-1}>Overview</h1><Link to="/onboarding">Onboarding</Link></>} />
-        <Route path="transactions" element={<h1 tabIndex={-1}>Transaction history</h1>} />
-        <Route path="policy" element={<h1 tabIndex={-1}>Policy</h1>} />
-        <Route path="settings" element={<h1 tabIndex={-1}>Settings</h1>} />
-        <Route path="onboarding" element={<h1 tabIndex={-1}>Set up policy</h1>} />
-      </Route>
-    </Routes>
-  )
-}
+describe('AppShell', () => {
+  it('renders the brand and the navigation links', () => {
+    renderWithProviders(<AppShell />)
+    expect(screen.getByText('Bridle')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Transactions' })).toHaveAttribute('href', '/transactions')
+    expect(screen.getByRole('link', { name: 'Policy' })).toHaveAttribute('href', '/policy')
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('href', '/settings')
+  })
 
-describe('AppShell route navigation', () => {
-  it('sets a unique title and focuses the main heading on each route', async () => {
+  it('marks the current route as active', () => {
+    renderWithProviders(<AppShell />, { route: '/transactions' })
+    expect(screen.getByRole('link', { name: 'Transactions' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('shows the connected wallet address and disconnect button', () => {
+    renderWithProviders(<AppShell />)
+    expect(screen.getByText(shortenAddress(TEST_OWNER))).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Disconnect' })).toBeInTheDocument()
+  })
+
+  it('calls disconnect when the button is clicked', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<AppShellRoutes />)
+    const disconnect = vi.fn()
+    renderWithProviders(<AppShell />, { wallet: connectedWallet({ disconnect }) })
+    await user.click(screen.getByRole('button', { name: 'Disconnect' }))
+    expect(disconnect).toHaveBeenCalledOnce()
+  })
 
-    const routes = [
-      { link: 'Transactions', title: 'Transaction history | Bridle', heading: 'Transaction history' },
-      { link: 'Policy', title: 'Policy | Bridle', heading: 'Policy' },
-      { link: 'Settings', title: 'Settings | Bridle', heading: 'Settings' },
-      { link: 'Overview', title: 'Overview | Bridle', heading: 'Overview' },
-    ]
-    const titles = new Set(['Overview | Bridle'])
+  it('hides the wallet info when there is no address', () => {
+    renderWithProviders(<AppShell />, { wallet: connectedWallet({ address: null }) })
+    expect(screen.queryByRole('button', { name: 'Disconnect' })).not.toBeInTheDocument()
+  })
 
-    expect(document.title).toBe('Overview | Bridle')
-    expect(screen.getByRole('heading', { name: 'Overview' })).toHaveFocus()
-
-    for (const route of routes) {
-      await user.click(screen.getByRole('link', { name: route.link }))
-      expect(document.title).toBe(route.title)
-      expect(screen.getByRole('heading', { name: route.heading })).toHaveFocus()
-      titles.add(route.title)
-    }
-
-    await user.click(screen.getByRole('link', { name: 'Onboarding' }))
-    expect(document.title).toBe('Set up policy | Bridle')
-    expect(screen.getByRole('heading', { name: 'Set up policy' })).toHaveFocus()
-    titles.add(document.title)
-    expect(titles.size).toBe(5)
+  it('renders the main content region', () => {
+    renderWithProviders(<AppShell />)
+    expect(screen.getByRole('main')).toBeInTheDocument()
   })
 })

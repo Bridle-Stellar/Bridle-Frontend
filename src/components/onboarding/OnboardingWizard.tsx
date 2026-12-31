@@ -52,7 +52,7 @@ export function OnboardingWizard() {
       <div className="mx-auto mt-16 max-w-md text-center">
         <p className="text-lg font-semibold text-healthy">Policy is set up</p>
         <p className="mt-2 text-sm text-ink-muted">Your agent can now spend within the limits you just set.</p>
-        <button type="button" onClick={() => navigate('/')} className="mt-6 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover">
+        <button type="button" autoFocus onClick={() => navigate('/')} className="mt-6 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover">
           Go to Overview
         </button>
       </div>
