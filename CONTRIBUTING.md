@@ -38,6 +38,32 @@ npm run test:e2e   # Playwright + axe (first time: npx playwright install chromi
 npm audit --audit-level=high
 ```
 
+### Pre-commit hooks
+
+`pre-commit` runs the fast checks from CI on the files you are about to
+commit, so lint and type errors show up before a CI round trip.
+
+```bash
+pipx install pre-commit   # or: pip install --user pre-commit
+pre-commit install        # writes .git/hooks/pre-commit
+```
+
+The hooks live in `.pre-commit-config.yaml` and cover the two cheap CI
+steps:
+
+- **oxlint** runs `oxlint` over the staged JavaScript/TypeScript files with
+  the repo's `.oxlintrc.json`, the same rules as `npm run lint`.
+- **typecheck** runs `npm run typecheck` (`tsc -b`) whenever a `.ts`/`.tsx`
+  file is staged. `tsc -b` is project-wide and incremental, so it is quick
+  after the first run.
+
+Everything else CI runs (unit tests with coverage, build, bundle budget,
+e2e, `npm audit`) is too slow for a commit hook; run those yourself before
+opening a PR, as listed above. To check the whole tree instead of only the
+staged files, run `pre-commit run --all-files`. If a hook is wrong and you
+really need to commit anyway, `git commit --no-verify` skips it; CI still
+runs the same checks.
+
 ### Security lint rules
 
 `npm run lint` forbids unsafe dynamic HTML and string evaluation:
