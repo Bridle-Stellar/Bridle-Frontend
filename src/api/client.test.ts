@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { json, mockBackend, mockBackendDown } from '../test/mockFetch'
 import { ApiError, apiGet, apiPost, NetworkError } from './client'
 
+
 describe('api client', () => {
   it('drops empty query params and encodes the rest', async () => {
     const spy = mockBackend({ '/transactions': () => json({ ok: true }) })
