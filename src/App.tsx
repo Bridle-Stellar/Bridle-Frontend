@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Route, RouterProvider, Routes } from 'react-router-dom'
 import { ConnectWallet } from './components/onboarding/ConnectWallet'
 import { ErrorBoundary } from './components/common/ErrorBoundary'
 import { LoadingState } from './components/common/LoadingState'
 import { AppShell } from './components/layout/AppShell'
 import { DemoBanner } from './components/layout/DemoBanner'
+import { ToastProvider } from './components/common/ToastProvider'
 import { WalletProvider } from './context/WalletContext'
 import { useWallet } from './context/walletState'
 import { DEMO_MODE } from './demo/demoMode'
@@ -13,11 +14,13 @@ import { OnboardingPage } from './pages/OnboardingPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { PolicyPage } from './pages/PolicyPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { PaymentSimulatorPage } from './pages/PaymentSimulatorPage'
 import { TransactionsPage } from './pages/TransactionsPage'
 
 // Vite's `base` (set for the GitHub Pages demo, which is served from a
 // subpath); '/' everywhere else.
 const ROUTER_BASENAME = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'
+const router = createBrowserRouter([{ path: '*', element: <AuthGate /> }], { basename: ROUTER_BASENAME })
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -31,6 +34,14 @@ const queryClient = new QueryClient({
     },
   },
 })
+
+function RouteFallback({ label }: { label: string }) {
+  return (
+    <div role="status" aria-live="polite" aria-busy="true">
+      <LoadingState label={label} />
+    </div>
+  )
+}
 
 function AuthGate() {
   const { status, isViewer } = useWallet()
@@ -51,6 +62,10 @@ function AuthGate() {
     </Routes>
   )
 }
+
+// A data router (not <BrowserRouter>) because useBlocker, which the policy
+// page uses to guard unsaved edits, only works under one.
+const router = createBrowserRouter([{ path: '*', element: <AuthGate /> }], { basename: ROUTER_BASENAME })
 
 export function App() {
   return (

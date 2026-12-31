@@ -124,13 +124,13 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
                 <td className="px-4 py-2.5">
                   <div className="flex flex-col items-start gap-1">
                     <StatusPill status={tx.status} />
-                    {isX402Payment(tx) && <X402Badge />}
+                    {isX402Payment(tx) && <X402Badge resource_url={tx.resource_url} />}
                   </div>
                 </td>
                 <td className="px-4 py-2.5 font-medium text-ink">
                   <MoneyAmount amount={tx.amount} token={tx.token} />
                 </td>
-                <td className="px-4 py-2.5 font-mono text-xs text-ink-muted" title={isX402Payment(tx) ? `x402 merchant ${tx.destination}` : tx.destination}>
+                <td className="px-4 py-2.5 font-mono text-xs text-ink-muted" title={isX402Payment(tx) ? `x402 merchant ${sanitizeText(tx.destination, 80)}` : sanitizeText(tx.destination, 80)}>
                   {shortenAddress(tx.destination, 6, 6)}
                 </td>
                 <td className="px-4 py-2.5 text-ink-muted">
