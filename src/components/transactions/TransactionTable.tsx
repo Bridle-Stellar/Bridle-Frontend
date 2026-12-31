@@ -124,6 +124,7 @@ export function TransactionTable({ page, onPageChange, hasFilters, onClearFilter
               <th className="px-4 py-2.5 font-medium">Destination</th>
               <th className="px-4 py-2.5 font-medium">Reason</th>
               <th className="px-4 py-2.5 font-medium">When</th>
+              <th className="px-4 py-2.5 font-medium">Explorer</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
