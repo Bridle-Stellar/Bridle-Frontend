@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import type { TransactionPage } from '../../api/types'
 import { shortenAddress } from '../../lib/format'
 import { describeRejection } from '../../lib/rejectionReasons'
@@ -45,7 +46,14 @@ function TransactionRow({ tx, ariaRowIndex }: { tx: TransactionOut; ariaRowIndex
   )
 }
 
-export function TransactionTable({ page, onPageChange }: { page: TransactionPage; onPageChange: (offset: number) => void }) {
+type Props = {
+  page: TransactionPage
+  onPageChange: (offset: number) => void
+  hasFilters: boolean
+  onClearFilters: () => void
+}
+
+export function TransactionTable({ page, onPageChange, hasFilters, onClearFilters }: Props) {
   const from = page.total === 0 ? 0 : page.offset + 1
   const to = Math.min(page.offset + page.limit, page.total)
   const virtualized = shouldVirtualize(page.items.length)
@@ -116,6 +124,7 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
               <th className="px-4 py-2.5 font-medium">Destination</th>
               <th className="px-4 py-2.5 font-medium">Reason</th>
               <th className="px-4 py-2.5 font-medium">When</th>
+              <th className="px-4 py-2.5 font-medium">Explorer</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -130,7 +139,7 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
                 <td className="px-4 py-2.5 font-medium text-ink">
                   <MoneyAmount amount={tx.amount} token={tx.token} />
                 </td>
-                <td className="px-4 py-2.5 font-mono text-xs text-ink-muted" title={isX402Payment(tx) ? `x402 merchant ${tx.destination}` : tx.destination}>
+                <td className="px-4 py-2.5 font-mono text-xs text-ink-muted" title={isX402Payment(tx) ? `x402 merchant ${sanitizeText(tx.destination, 80)}` : sanitizeText(tx.destination, 80)}>
                   {shortenAddress(tx.destination, 6, 6)}
                 </td>
                 <td className="px-4 py-2.5 text-ink-muted">
@@ -163,7 +172,31 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
             {page.items.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-ink-muted">
-                  No transactions match these filters.
+                  {page.total > 0 ? (
+                    <>
+                      <p>No transactions on this page.</p>
+                      <button type="button" onClick={() => onPageChange(0)} className="mt-2 font-medium text-accent underline hover:text-accent-hover">
+                        Return to the first page
+                      </button>
+                    </>
+                  ) : hasFilters ? (
+                    <>
+                      <p>No transactions match these filters.</p>
+                      <p className="mt-1">Try clearing your filters to see all transactions.</p>
+                      <button type="button" onClick={onClearFilters} className="mt-2 font-medium text-accent underline hover:text-accent-hover">
+                        Clear transaction filters
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <p>No transactions yet.</p>
+                      <p className="mt-1">Your agent's transaction history will appear here once activity is recorded.</p>
+                      <FirstStepsHint />
+                      <Link to="/" className="mt-2 inline-block font-medium text-accent underline hover:text-accent-hover">
+                        Go to Overview
+                      </Link>
+                    </>
+                  )}
                 </td>
               </tr>
             )}
@@ -171,7 +204,7 @@ export function TransactionTable({ page, onPageChange }: { page: TransactionPage
         </table>
       </div>
       <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm text-ink-muted">
-        <span>{page.total === 0 ? 'No results' : `${from}–${to} of ${page.total}`}</span>
+        <span>{page.total === 0 ? 'No results' : page.items.length === 0 ? 'No results on this page' : `${from}–${to} of ${page.total}`}</span>
         <div className="flex gap-2">
           <button
             type="button"
