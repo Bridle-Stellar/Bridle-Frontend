@@ -8,7 +8,8 @@ stricter than in a typical React app.
 
 By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 To report a security problem, follow [SECURITY.md](SECURITY.md) instead of
-opening a public issue.
+opening a public issue. For demo deployments and versioned releases, see
+[docs/RELEASING.md](docs/RELEASING.md).
 
 ## Setup
 
@@ -51,6 +52,10 @@ both local lint runs and pull requests.
 
 ### Tests
 
+See [docs/TESTING.md](docs/TESTING.md) for a guide to choosing the right test
+type, running each suite, and using the fixtures and `fetch` mocks in
+`src/test/`.
+
 - **The coverage floor only goes up.** The thresholds in `vite.config.ts`
   (`test.coverage.thresholds`) fail CI if coverage drops. If your PR raises
   coverage, raise the thresholds to just under the new numbers in the same
@@ -66,6 +71,8 @@ both local lint runs and pull requests.
 - Every screen must stay at **0 serious/critical axe violations** in both
   colour schemes (`e2e/demo-a11y.spec.ts`). Run it with
   `A11Y_REPORT_ONLY=1` to print counts without failing.
+  See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) for how to run the
+  checks locally, the screens they cover, and the keyboard rules.
 - **Windows note:** if *every* test file fails at load with "Vitest failed
   to find the current suite", re-run from PowerShell or cmd. We've only seen
   this when Vitest is launched from Git Bash on Windows, usually right after

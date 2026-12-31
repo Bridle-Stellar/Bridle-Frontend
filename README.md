@@ -51,13 +51,14 @@ Bridle is three repos:
   allowlist or the emergency stop has a shortcut ("Raise per-call max →")
   that opens the Policy screen with the change filled in. It still shows
   old → new and waits for the owner to sign; a shortcut never signs.
-  **Export CSV** downloads every transaction matching the current filters
+  **Export CSV** and **Export JSON** download every transaction matching the current filters
   (up to 5,000 rows; it says so if there are more): UTC timestamps, status,
   the amount as an exact decimal plus the raw on-chain integer, and the
   rejection reason. The file is built in the browser.
 - **Policy** — edit the daily cap, per-call max, and the destination
   allowlist, and toggle the emergency stop. Every change shows old → new
-  before it asks for a signature.
+  before it asks for a signature. Leaving with an unsaved edit prompts you
+  to stay or discard it.
 - **Settings** — registered agent address(es), session (disconnect),
   network info, and alerts. An in-app alert appears on every screen when
   today's spend reaches a chosen share of the daily cap (80% by default,
@@ -75,6 +76,8 @@ show demo data**, not a real wallet or backend.
 | ![Overview screen with today's spend against the daily cap, the most recent blocked payment, and recent activity. Demo data.](docs/screenshots/overview.png) | ![Transaction history with a spend-over-time chart, filters, and plain-language rejection reasons. Demo data.](docs/screenshots/transactions.png) |
 | **Policy: old → new confirm step (demo data)** | **Emergency stop on (demo data)** |
 | ![Policy screen with the confirm dialog showing the daily cap changing from 100 XLM to 150 XLM before signing. Demo data.](docs/screenshots/policy-confirm.png) | ![Overview with the red "Emergency stop is ON" banner. Demo data.](docs/screenshots/emergency-stop.png) |
+| **Policy: unsaved changes (demo data)** | |
+| ![Policy screen with the accessible unsaved-changes dialog open before leaving an edited policy. Demo data.](docs/screenshots/policy-unsaved.png) | |
 
 ## Setup
 
@@ -83,7 +86,7 @@ Requires Node.js 22.12 or newer.
 ```bash
 npm install
 cp .env.example .env
-# edit .env — see below
+# edit .env — see below and docs/environment-variables.md
 npm run dev
 ```
 
@@ -214,9 +217,10 @@ in it.
   (amber) and blocked (red). They are never decorative, and colour is
   never the only signal: pills carry text, and the spend bar has an
   accessible name and a spoken percentage.
-- **Every pairing meets WCAG AA contrast in light and dark mode**
-  (`src/index.css`). Text on a filled button or pill uses the `on-*`
-  tokens instead of hardcoded white.
+- **Every pairing meets WCAG AA contrast in light, dark, and high-contrast
+  mode** (`src/index.css`). Text on a filled button or pill uses the
+  `on-*` tokens instead of hardcoded white, and maps to system foreground
+  colours (`ButtonText` / `CanvasText`) under `@media (forced-colors: active)`.
 - **The confirm step before every signature is keyboard-safe**: focus
   starts on Cancel, Tab is trapped inside the dialog, Escape cancels, and
   focus returns to the button that opened it. The red "danger" tone is
@@ -227,8 +231,9 @@ in it.
   keeps working. Technical details go only to the browser console, logged
   with the same ID.
 - **Checked in CI**: `e2e/demo-a11y.spec.ts` runs axe-core (WCAG 2.0, 2.1
-  and 2.2 A/AA rules) on every screen, both confirm dialogs and the
-  emergency-stop state, in both colour schemes, and fails on any serious
+  and 2.2 A/AA rules, including `color-contrast`) on every screen, both
+  confirm dialogs and the emergency-stop state, across light, dark, and
+  high-contrast (`forced-colors: active`) modes, and fails on any serious
   or critical violation. `e2e/demo-keyboard.spec.ts` drives the confirm
   dialog with the keyboard only.
 
@@ -252,6 +257,12 @@ What a `<meta>` CSP can't do: browsers ignore `frame-ancestors`,
 `report-uri` and `sandbox` in it. If you host a real deployment yourself,
 also send `Content-Security-Policy: frame-ancestors 'none'` (or
 `X-Frame-Options: DENY`) as an HTTP header to prevent clickjacking.
+
+External links go through `src/components/common/ExternalLink.tsx`. It
+always sets `target="_blank"` with `rel="noopener noreferrer"` and
+`referrerPolicy="no-referrer"`, so a new tab can't access the opener or
+learn the dashboard URL. Use it for every link that leaves Bridle instead
+of a raw `<a>`.
 
 Dependencies: CI runs `npm audit --audit-level=high` on every push and PR,
 and Dependabot (`.github/dependabot.yml`) opens weekly update PRs for npm
@@ -309,6 +320,22 @@ ever goes up (see CONTRIBUTING.md).
   `src/lib/freighter.ts` — inert in real builds; a real extension can't
   run in a headless test browser).
 
+### CI coverage reports and badges
+
+On every CI run, `scripts/generate-coverage-badge.mjs` reads the measured
+totals from `coverage/coverage-summary.json` (no static placeholder) and
+publishes:
+
+- **GitHub Actions step summary** — a table of measured `lines`,
+  `statements`, `branches`, and `functions` percentages on the workflow run
+  page.
+- **`coverage` workflow artifact** (retained 14 days) — the full HTML
+  report (`coverage/index.html`) alongside generated badges reflecting the
+  measured `lines` percentage: a shields.io endpoint JSON
+  (`coverage/coverage-badge.json`) and a standalone SVG
+  (`coverage/coverage-badge.svg`). Badge colours reflect the measured value
+  and do not add any extra pass/fail threshold beyond `vite.config.ts`.
+
 ## Project structure
 
 ```
@@ -321,8 +348,14 @@ src/
   pages/        Screen-level components wired to hooks
   demo/         Demo-mode flag and in-memory mock backend (demo builds only)
 e2e/            Playwright tests
-scripts/        Screenshot capture for the README
+scripts/        Screenshot capture for the README and CI coverage badge generation
 ```
+
+## FAQ
+
+Common owner questions — who can change your policy, whether the dashboard
+holds your funds, what x402 payments are, and more — are answered in
+[docs/FAQ.md](docs/FAQ.md).
 
 ## Contributing
 

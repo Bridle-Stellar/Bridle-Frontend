@@ -1,9 +1,25 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
-import { readSpendThreshold } from '../../lib/alerts'
+import { describe, expect, it, vi } from 'vitest'
+import { DEFAULT_SPEND_THRESHOLD, readSpendThreshold } from '../../lib/alerts'
 import { renderWithProviders } from '../../test/renderWithProviders'
 import { AlertSettingsCard } from './AlertSettingsCard'
+
+/** A storage whose every call fails, as in locked-down private mode or blocked third-party storage. */
+function throwingStorage(): Storage {
+  return {
+    getItem: () => {
+      throw new Error('SecurityError')
+    },
+    setItem: () => {
+      throw new Error('SecurityError')
+    },
+    removeItem: () => {
+      throw new Error('SecurityError')
+    },
+    clear: () => {},
+  } as unknown as Storage
+}
 
 describe('AlertSettingsCard', () => {
   it('defaults to 80% and saves a new threshold or turns the alert off', async () => {
