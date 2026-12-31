@@ -54,7 +54,7 @@ export function PolicyPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-lg font-semibold text-ink">Policy</h1>
+      {heading}
 
       {isViewer && (
         <p role="note" className="rounded-lg border border-border bg-paper-muted px-4 py-3 text-sm text-ink-muted">

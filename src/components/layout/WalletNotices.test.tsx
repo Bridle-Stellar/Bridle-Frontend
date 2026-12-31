@@ -23,4 +23,16 @@ describe('WalletNotices', () => {
     await user.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(wallet.dismissNotice).toHaveBeenCalled()
   })
+
+  it('shows an idle timeout warning with Stay connected and Disconnect actions', async () => {
+    const user = userEvent.setup()
+    const wallet = connectedWallet({ idleWarningSeconds: 45 })
+    renderWithProviders(<WalletNotices />, { wallet })
+    expect(screen.getByText('Session timing out soon')).toBeInTheDocument()
+    expect(screen.getByText(/45s due to inactivity/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Stay connected' }))
+    expect(wallet.stayConnected).toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Disconnect' }))
+    expect(wallet.disconnect).toHaveBeenCalled()
+  })
 })

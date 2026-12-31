@@ -16,6 +16,13 @@ export interface WalletContextValue {
   /** Plain-language notice about a change made in Freighter mid-session (e.g. a different account). */
   notice: string | null
   dismissNotice: () => void
+  /** Configured idle timeout in minutes, or null when disabled. */
+  idleTimeoutMinutes: number | null
+  setIdleTimeoutMinutes: (minutes: number | null) => void
+  /** Seconds remaining before automatic idle disconnect, or null when not in the warning window. */
+  idleWarningSeconds: number | null
+  /** Reset the idle timer and dismiss any active idle timeout warning. */
+  stayConnected: () => void
   connect: () => Promise<void>
   enterViewerMode: () => void
   disconnect: () => void
