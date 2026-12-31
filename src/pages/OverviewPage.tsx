@@ -31,13 +31,14 @@ export function OverviewPage() {
 
   if (summary.isLoading) return <LoadingState label={t('overview.loading')} />
   if (summary.isError || !summary.data) {
-    return <ErrorState message={describeError(summary.error)} onRetry={() => summary.refetch()} />
+    return <>{heading}<ErrorState message={describeError(summary.error)} onRetry={() => summary.refetch()} /></>
   }
 
   const looksUnconfigured = !wallet?.isViewer && policy.data?.available && policy.data.data.daily_cap === '0' && policy.data.data.allowlist.length === 0
 
   return (
     <div className="space-y-4">
+      {heading}
       {policy.isError ? (
         <ErrorState message={t('overview.killSwitchCheckFailed')} onRetry={() => policy.refetch()} />
       ) : (
