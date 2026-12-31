@@ -12,6 +12,7 @@ import { DEMO_MODE } from './demo/demoMode'
 import { isRetryable } from './lib/userMessage'
 import { OnboardingPage } from './pages/OnboardingPage'
 import { OverviewPage } from './pages/OverviewPage'
+import { PolicyEventsPage } from './pages/PolicyEventsPage'
 import { PolicyPage } from './pages/PolicyPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { PaymentSimulatorPage } from './pages/PaymentSimulatorPage'
@@ -50,16 +51,18 @@ function AuthGate() {
   if (status !== 'connected' && !isViewer) return <ConnectWallet />
 
   return (
-    <Routes>
-      <Route element={<AppShell />}>
-        <Route index element={<OverviewPage />} />
-        <Route path="transactions" element={<TransactionsPage />} />
-        <Route path="policy" element={<PolicyPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="onboarding" element={isViewer ? <Navigate to="/" replace /> : <OnboardingPage />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <Suspense fallback={<LoadingState label="Loading page…" />}>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<OverviewPage />} />
+          <Route path="transactions" element={<TransactionsPage />} />
+          <Route path="policy" element={<PolicyPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="onboarding" element={<OnboardingPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
   )
 }
 

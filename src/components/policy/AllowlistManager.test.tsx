@@ -67,6 +67,21 @@ describe('AllowlistManager', () => {
     expect(screen.getByRole('button', { name: 'Approve destination' })).toBeDisabled()
   })
 
+  it('strips override characters and truncates untrusted labels', () => {
+    const longLabel = `API\u202E safe ${'x'.repeat(100)}`
+    render(
+      <AllowlistManager
+        allowlist={[{ destination: VALID_ADDRESS, category: longLabel }]}
+        onAdd={vi.fn()}
+        onRemove={vi.fn()}
+        saving={false}
+        error={null}
+      />,
+    )
+
+    const rendered = screen.getByText((_, element) => element?.tagName === 'P' && element.textContent?.includes('API safe') === true)
+    expect(rendered.textContent).not.toContain('\u202E')
+    expect(rendered.textContent?.length).toBeLessThanOrEqual(65)
   describe('CSV import', () => {
     it('previews valid rows before building transactions', async () => {
       const user = userEvent.setup()

@@ -61,7 +61,7 @@ export function OnboardingWizard() {
 
   return (
     <div className="mx-auto max-w-lg">
-      <h1 className="text-xl font-semibold text-ink">Set up your agent's spending policy</h1>
+      <h1 tabIndex={-1} className="text-xl font-semibold text-ink">Set up your agent's spending policy</h1>
       <p className="mt-1 text-sm text-ink-muted">
         A few values, then sign to put them on-chain. You can change any of these later from the Policy page.
       </p>

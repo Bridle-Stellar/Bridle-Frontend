@@ -1,6 +1,7 @@
 import Decimal from 'decimal.js'
 import type { TransactionOut } from '../api/types'
 import { looksLikeStellarAddress } from './stellarAddress'
+import { sanitizeText } from './untrustedText'
 
 /**
  * Shortcuts from a blocked payment to the policy change that would have let
@@ -31,7 +32,7 @@ export function fixShortcutFor(tx: Pick<TransactionOut, 'status' | 'rejection_re
     case 'per_call_max_exceeded':
       return { label: 'Raise per-call max', to: `/policy?fix=per-call-max&amount=${amount}` }
     case 'destination_not_allowlisted':
-      return { label: 'Approve this destination', to: `/policy?fix=allowlist&destination=${encodeURIComponent(tx.destination)}` }
+      return { label: 'Approve this destination', to: `/policy?fix=allowlist&destination=${encodeURIComponent(sanitizeText(tx.destination, 80))}` }
     case 'kill_switch_active':
       return { label: 'Review emergency stop', to: '/policy?fix=kill-switch' }
     default:
