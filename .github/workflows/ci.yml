@@ -31,7 +31,7 @@ jobs:
       # Generate shields.io endpoint JSON, SVG badge, and step summary from measured totals.
       - name: Generate coverage badge and summary
         run: node scripts/generate-coverage-badge.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage
@@ -64,7 +64,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
