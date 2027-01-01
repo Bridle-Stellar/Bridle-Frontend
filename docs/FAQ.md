@@ -42,7 +42,7 @@ state, and every screen shows an in-app alert when it is turned on or
 off — including changes made elsewhere since the dashboard was last open.
 If the backend cannot confirm the state, the dashboard says so rather
 than guessing. See
-[CONTRIBUTING › Safety-critical state](CONTRIBUTING.md#safety-critical-state).
+[CONTRIBUTING › Safety-critical state](../CONTRIBUTING.md#safety-critical-state).
 
 ## 5. Why was my agent's payment blocked?
 
